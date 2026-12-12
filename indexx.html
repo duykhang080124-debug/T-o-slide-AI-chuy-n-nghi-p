@@ -1,0 +1,2272 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lâm Duy Khang — AI Tạo Slide Chuyên Nghiệp &amp; Xuất PowerPoint</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Inter:wght@400;600;700;800&family=Merriweather:wght@400;700&family=Montserrat:wght@500;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .slide-canvas {
+      aspect-ratio: 16 / 9;
+    }
+    @keyframes animFadeUp {
+      0% { opacity: 0; transform: translateY(22px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes animZoomMorph {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes animSlideLeft {
+      0% { opacity: 0; transform: translateX(36px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes textStaggerIn {
+      0% { opacity: 0; transform: translateY(14px); filter: blur(2px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    .anim-fade-up { animation: animFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-zoom-morph { animation: animZoomMorph 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-slide-left { animation: animSlideLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-item { opacity: 0; animation: textStaggerIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-400"></i>
+      <span id="toast-msg">Thành công</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <i data-lucide="presentation" class="h-5 w-5"></i>
+        </span>
+        <div>
+          <p class="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">Lâm Duy Khang</p>
+          <p class="text-[11px] font-medium text-slate-500">AI Tạo Slide cho Học sinh &amp; Thầy Cô</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="active-plan-badge" class="hidden rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 sm:inline-flex">Gói Cơ bản: 10k / 8 slide</span>
+        <span id="user-credits-badge" class="hidden rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Miễn phí: 0 lượt</span>
+        <span id="admin-badge" class="hidden items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
+          <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+          <span>Admin</span>
+        </span>
+        <button id="open-admin-panel-btn" type="button" class="hidden items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100">
+          <i data-lucide="users" class="h-4 w-4"></i>
+          <span>Mở khóa bạn bè</span>
+        </button>
+        <button id="open-bank-btn" type="button" class="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+          <i data-lucide="qr-code" class="h-4 w-4 text-indigo-600"></i>
+          <span>Cài đặt QR nhận tiền</span>
+        </button>
+        <button id="auth-btn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+          <i data-lucide="user-check" class="h-4 w-4 text-indigo-600"></i>
+          <span id="auth-btn-label">Đăng nhập Google</span>
+        </button>
+        <button id="reset-flow-btn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          <span>Tạo bài mới</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stepper Bar -->
+  <div id="stepper-bar" class="hidden border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 text-xs font-semibold sm:px-6 sm:text-sm">
+      <div id="step-ind-1" class="flex items-center gap-2 text-indigo-600">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">1</span>
+        <span>Yêu cầu &amp; Chọn gói</span>
+      </div>
+      <div class="h-px flex-1 mx-3 bg-slate-200"></div>
+      <div id="step-ind-2" class="flex items-center gap-2 text-slate-400">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-600">2</span>
+        <span>Thanh toán QR</span>
+      </div>
+      <div class="h-px flex-1 mx-3 bg-slate-200"></div>
+      <div id="step-ind-3" class="flex items-center gap-2 text-slate-400">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-600">3</span>
+        <span>Thiết kế &amp; Xuất PPTX</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <!-- GOOGLE SIGN-IN GATE (REQUIRED BEFORE USE) -->
+    <section id="view-login-gate" class="mx-auto max-w-md py-8">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-md sm:p-8 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+          <i data-lucide="lock" class="h-7 w-7"></i>
+        </div>
+        <h1 class="mt-4 text-xl font-extrabold text-slate-900 sm:text-2xl">Đăng nhập Google để tiếp tục</h1>
+        <p class="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+          Vui lòng đăng nhập bằng tài khoản Gmail của bạn trước khi tạo slide. Tài khoản được Admin mở khóa sẽ tự động nhận lượt tạo miễn phí.
+        </p>
+
+        <form id="gate-login-form" class="mt-6 space-y-3.5 text-left">
+          <div>
+            <label for="gate-email-input" class="block text-xs font-bold text-slate-700">Địa chỉ Gmail của bạn *</label>
+            <input id="gate-email-input" type="email" required placeholder="tenban@gmail.com" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+          <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
+            <i data-lucide="log-in" class="h-4 w-4"></i>
+            <span>Đăng nhập bằng Google (Gmail)</span>
+          </button>
+        </form>
+
+        <div class="mt-5 border-t border-slate-100 pt-4">
+          <p class="text-[11px] font-semibold text-slate-500">Đăng nhập nhanh:</p>
+          <div class="mt-2 flex flex-wrap justify-center gap-2">
+            <button id="quick-admin-login-btn" type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
+              Admin: duykhang.080124@gmail.com
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 1: REQUEST & PRICING -->
+    <section id="view-step-1" class="mx-auto hidden max-w-4xl space-y-8">
+      <div class="text-center">
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          Tạo Slide Thuyết Trình &amp; Bài Giảng Chuẩn Đẹp
+        </h1>
+        <p class="mt-2 text-sm text-slate-600 sm:text-base">
+          Dành riêng cho Học sinh, Sinh viên làm bài thuyết trình nhóm và Thầy Cô soạn bài giảng trên lớp: chữ to rõ, ít chữ đúng trọng tâm và xuất thẳng PowerPoint (.pptx).
+        </p>
+      </div>
+
+      <!-- Pricing Tier Cards -->
+      <div class="grid gap-4 sm:grid-cols-3">
+        <button id="plan-starter-btn" type="button" data-plan="starter" class="plan-card group relative flex flex-col justify-between rounded-2xl border-2 border-indigo-600 bg-white p-5 text-left shadow-sm transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">Cơ Bản Nhất</span>
+              <span class="text-xl font-extrabold text-slate-900">5.000đ</span>
+            </div>
+            <h2 class="mt-3 text-base font-bold text-slate-900">1 Bài Ngắn / 4 Slide</h2>
+            <ul class="mt-2.5 space-y-1.5 text-xs text-slate-600">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="h-3.5 w-3.5 text-emerald-600"></i>Trải nghiệm đầy đủ AI &amp; xuất PPTX</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="h-3.5 w-3.5 text-emerald-600"></i>Mở khóa SĐT Zalo Admin để xin free mọi mức</li>
+            </ul>
+          </div>
+          <p class="mt-4 text-xs font-semibold text-indigo-600">Đang chọn gói 5k</p>
+        </button>
+
+        <button id="plan-basic-btn" type="button" data-plan="basic" class="plan-card group relative flex flex-col justify-between rounded-2xl border-2 border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-indigo-300">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">Gói Cơ Bản</span>
+              <span class="text-2xl font-extrabold text-slate-900">10.000đ</span>
+            </div>
+            <h2 class="mt-3 text-lg font-bold text-slate-900">1 Bài / Tối đa 8 Slide</h2>
+            <ul class="mt-3 space-y-2 text-xs text-slate-600 sm:text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-emerald-600"></i>Bố cục đa dạng: KPI, So sánh, Quy trình, Biểu đồ</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-emerald-600"></i>Chọn phông chữ to rõ, tự kiểm tra mật độ chữ</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-emerald-600"></i>Xuất file PowerPoint (.pptx) kèm ghi chú nói</li>
+            </ul>
+          </div>
+          <p class="mt-4 text-xs font-semibold text-indigo-600">Đang chọn gói này</p>
+        </button>
+
+        <button id="plan-pro-btn" type="button" data-plan="pro" class="plan-card group relative flex flex-col justify-between rounded-2xl border-2 border-slate-200 bg-white p-6 text-left shadow-sm transition hover:border-indigo-300">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Gói Nâng Cấp Pro</span>
+              <span class="text-2xl font-extrabold text-slate-900">25.000đ</span>
+            </div>
+            <h2 class="mt-3 text-lg font-bold text-slate-900">1 Bài / Tối đa 25 Slide</h2>
+            <ul class="mt-3 space-y-2 text-xs text-slate-600 sm:text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-emerald-600"></i>Tất cả tính năng của gói Cơ bản</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-emerald-600"></i>Tạo bài chuyên sâu tới 25 slide mạch lạc</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 text-emerald-600"></i>Đầy đủ bộ màu Dark Mode &amp; Minimalism cao cấp</li>
+            </ul>
+          </div>
+          <p class="mt-4 text-xs font-semibold text-slate-500">Bấm để nâng cấp lên 25k / 25 slide</p>
+        </button>
+      </div>
+
+      <div id="zalo-lock-box-1" class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-xs font-semibold text-amber-950 sm:flex-row sm:text-sm">
+        <div class="flex items-center gap-2.5 text-left">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <i data-lucide="lock" class="h-4 w-4"></i>
+          </span>
+          <div>
+            <p class="font-bold text-amber-950">Mở khóa SĐT Quản trị viên để liên hệ dùng Free</p>
+            <p class="text-xs font-normal text-amber-800">Thanh toán phí mở khóa <strong>5.000đ</strong> để hiện SĐT Zalo liên hệ mở khóa miễn phí tất cả các mức.</p>
+          </div>
+        </div>
+        <button id="unlock-zalo-5k-btn" type="button" class="shrink-0 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600">Mở khóa SĐT Quản trị viên (5.000đ)</button>
+      </div>
+      <div id="zalo-unlocked-box-1" class="hidden flex-col items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-xs font-semibold text-emerald-900 sm:flex-row sm:text-sm">
+        <span>Nếu muốn free tất cả các mức thì liên hệ quản trị viên qua Zalo: <strong class="font-extrabold text-emerald-700">0941379490</strong></span>
+        <button id="copy-zalo-btn" type="button" class="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Sao chép SĐT</button>
+      </div>
+
+      <!-- Prompt Form -->
+      <form id="request-form" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 space-y-5">
+        <div class="grid gap-4 sm:grid-cols-12">
+          <div class="sm:col-span-8">
+            <label for="topic-input" class="block text-sm font-bold text-slate-800">Chủ đề bài thuyết trình *</label>
+            <input id="topic-input" type="text" required placeholder="Ví dụ: Chiến thắng Điện Biên Phủ 1954 / Biến đổi khí hậu / Bài giảng Toán 10..." class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="audience-input" class="block text-sm font-bold text-slate-800">Người nghe mục tiêu</label>
+            <input id="audience-input" type="text" placeholder="Ví dụ: Thầy cô &amp; Cả lớp / Học sinh 11A1" class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label for="slide-count-input" class="block text-sm font-bold text-slate-800">Số lượng slide</label>
+            <input id="slide-count-input" type="number" min="4" max="8" value="8" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-indigo-500 focus:outline-none" />
+            <p id="slide-limit-hint" class="mt-1 text-[11px] text-slate-500">Tối đa 8 slide (Gói 10k)</p>
+          </div>
+
+          <div>
+            <label for="style-select" class="block text-sm font-bold text-slate-800">Mục tiêu thuyết trình</label>
+            <select id="style-select" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-indigo-500 focus:outline-none">
+              <option value="student">Học sinh — Thuyết trình nhóm trên lớp</option>
+              <option value="teacher">Thầy Cô — Bài giảng / Giáo án điện tử</option>
+              <option value="history_lit">Môn Lịch Sử / Ngữ Văn / Địa Lý</option>
+              <option value="stem">Môn Toán / Lý / Hóa / Sinh / Tin học</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="font-init-select" class="block text-sm font-bold text-slate-800">Phông chữ chính</label>
+            <select id="font-init-select" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-indigo-500 focus:outline-none">
+              <option value="Be Vietnam Pro">Be Vietnam Pro (Chuẩn tiếng Việt)</option>
+              <option value="Inter">Inter (Tối giản hiện đại)</option>
+              <option value="Montserrat">Montserrat (Ấn tượng)</option>
+              <option value="Roboto">Roboto (Dễ đọc)</option>
+              <option value="Merriweather">Merriweather (Học thuật)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 border border-slate-200/80 sm:flex-row sm:items-center sm:justify-between">
+          <label class="flex cursor-pointer items-center gap-3">
+            <input id="auto-image-checkbox" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <div>
+              <p class="text-sm font-bold text-slate-800">AI tự động tạo biểu đồ &amp; hình ảnh minh họa</p>
+              <p class="text-xs text-slate-500">Mỗi slide sẽ có bố cục trực quan (biểu đồ, thẻ số liệu, so sánh) thay vì chỉ toàn chữ.</p>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700">
+            <span>Tiếp tục đến mã QR thanh toán</span>
+            <i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </button>
+          <button id="use-free-credit-btn" type="button" class="hidden items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-emerald-700">
+            <i data-lucide="gift" class="h-4 w-4"></i>
+            <span id="use-free-credit-label">Dùng 1 lượt miễn phí</span>
+          </button>
+          <button id="admin-direct-btn" type="button" class="hidden items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-emerald-700">
+            <i data-lucide="zap" class="h-4 w-4"></i>
+            <span>Tạo ngay (Quyền Admin)</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- STEP 2: QR PAYMENT -->
+    <section id="view-step-2" class="mx-auto hidden max-w-2xl">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Thanh toán đơn hàng</span>
+            <h2 class="mt-0.5 text-xl font-extrabold text-slate-900">Quét mã QR của Lâm Duy Khang</h2>
+          </div>
+          <button id="back-to-step1-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-900">← Quay lại sửa</button>
+        </div>
+
+        <div class="mt-6 grid gap-6 sm:grid-cols-12 items-center">
+          <div class="sm:col-span-6 flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div id="qr-container" class="flex h-56 w-56 items-center justify-center overflow-hidden rounded-xl bg-white p-2 shadow-sm border border-slate-200"></div>
+            <p class="mt-3 text-xs font-semibold text-slate-700">Chủ tài khoản: <span id="qr-owner-name" class="text-indigo-700">LAM DUY KHANG</span></p>
+            <p id="qr-bank-display" class="text-[11px] text-slate-500">Chờ Admin cấu hình số tài khoản</p>
+          </div>
+
+          <div class="sm:col-span-6 space-y-4">
+            <div class="rounded-xl bg-indigo-50 p-4 border border-indigo-100">
+              <p class="text-xs font-medium text-slate-600">Gói đang thanh toán</p>
+              <p id="pay-plan-name" class="mt-0.5 text-base font-bold text-slate-900">Gói Cơ Bản (8 Slide)</p>
+              <p id="pay-amount" class="mt-2 text-2xl font-extrabold text-indigo-700">10.000đ</p>
+              <p class="mt-2 text-xs text-slate-600">Nội dung CK: <strong id="pay-memo" class="text-slate-900">SLIDE10K</strong></p>
+            </div>
+
+            <div id="zalo-lock-box-2" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+              Thanh toán gói <strong>5.000đ</strong> (hoặc cao hơn) sẽ tự động hiện SĐT Zalo Admin để xin dùng miễn phí tất cả các mức.
+            </div>
+            <div id="zalo-unlocked-box-2" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">
+              Nếu muốn free tất cả các mức thì liên hệ admin qua zalo: <strong class="font-extrabold text-emerald-700">0941379490</strong>
+            </div>
+
+            <div id="upgrade-box" class="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+              <p class="text-xs font-bold text-amber-900">Cần bài dài và chuyên sâu hơn?</p>
+              <button id="upgrade-in-pay-btn" type="button" class="mt-2 w-full rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-amber-600">
+                Nâng cấp lên 25.000đ / 25 Slide
+              </button>
+            </div>
+
+            <button id="confirm-paid-btn" type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
+              <i data-lucide="sparkles" class="h-4 w-4"></i>
+              <span>Đã thanh toán — Tạo Slide AI ngay</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: AI SLIDE WORKSPACE -->
+    <section id="view-step-3" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div>
+          <h2 id="workspace-topic" class="text-base font-extrabold text-slate-900 sm:text-lg">Chủ đề bài thuyết trình</h2>
+          <p class="text-xs text-slate-500"><span id="workspace-slide-count">8</span> slide • Thiết kế theo chuẩn Minimalism &amp; Storytelling</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="regenerate-ai-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+            <span>AI tạo lại dàn ý</span>
+          </button>
+          <button id="present-mode-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            <i data-lucide="play" class="h-3.5 w-3.5 text-indigo-600"></i>
+            <span>Trình chiếu thử</span>
+          </button>
+          <button id="save-json-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            <i data-lucide="save" class="h-3.5 w-3.5 text-emerald-600"></i>
+            <span>Lưu bài</span>
+          </button>
+          <button id="export-pptx-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
+            <i data-lucide="download" class="h-4 w-4"></i>
+            <span>Chuyển qua PowerPoint (.pptx)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid gap-5 lg:grid-cols-12">
+        <div class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col max-h-[720px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Cấu trúc câu chuyện</h3>
+            <button id="add-slide-btn" type="button" class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+              <span>Thêm</span>
+            </button>
+          </div>
+          <div id="slide-list" class="mt-3 space-y-2 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-4">
+          <div id="slide-preview-wrapper" class="slide-canvas w-full overflow-hidden rounded-2xl border border-slate-200 shadow-lg transition-all"></div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Nội dung Slide <span id="edit-slide-num">1</span></h3>
+              <span id="word-count-badge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Gọn đẹp</span>
+            </div>
+            <div>
+              <label for="edit-kicker" class="block text-xs font-semibold text-slate-600">Nhãn dẫn (Kicker / Số phần)</label>
+              <input id="edit-kicker" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="edit-title" class="block text-xs font-semibold text-slate-600">Thông điệp chính (Tiêu đề to rõ)</label>
+              <input id="edit-title" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="edit-bullets" class="block text-xs font-semibold text-slate-600">Các điểm nhấn trên slide (Mỗi dòng 1 ý, tối đa 6 dòng chuẩn 6x6)</label>
+              <textarea id="edit-bullets" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm leading-relaxed focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+            <div>
+              <label for="edit-notes" class="block text-xs font-semibold text-slate-600">Ghi chú thuyết trình (Speaker Notes — xuất vào PowerPoint để bạn đọc khi nói)</label>
+              <textarea id="edit-notes" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700 focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2.5">Tùy chỉnh thiết kế</h3>
+
+          <div>
+            <label for="font-select" class="block text-xs font-bold text-slate-700">Phông chữ toàn bài</label>
+            <select id="font-select" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold focus:border-indigo-500 focus:outline-none">
+              <option value="Be Vietnam Pro">Be Vietnam Pro</option>
+              <option value="Inter">Inter</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Merriweather">Merriweather</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700">
+              <span>Cỡ chữ Tiêu đề</span>
+              <span id="title-size-val" class="text-indigo-600">34px</span>
+            </div>
+            <input id="title-size-range" type="range" min="26" max="46" value="34" class="mt-1.5 w-full accent-indigo-600" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700">
+              <span>Cỡ chữ Nội dung (Chuẩn ≥ 18px)</span>
+              <span id="body-size-val" class="text-indigo-600">20px</span>
+            </div>
+            <input id="body-size-range" type="range" min="18" max="28" value="20" class="mt-1.5 w-full accent-indigo-600" />
+          </div>
+
+          <div>
+            <label for="bg-style-select" class="block text-xs font-bold text-slate-700">Ảnh nền &amp; Trang trí (Canva Style)</label>
+            <select id="bg-style-select" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold focus:border-indigo-500 focus:outline-none">
+              <option value="auto">Tự động theo chủ đề</option>
+              <option value="history">Lịch sử Cổ điển (Giấy cổ &amp; Viền)</option>
+              <option value="tech">Công nghệ / AI (Mạng lưới số)</option>
+              <option value="business">Kinh doanh (Kiến trúc tối giản)</option>
+              <option value="edu">Giáo dục / Khoa học (Sổ tay &amp; Sóng)</option>
+              <option value="minimal">Minimalism (Sạch &amp; Ánh sáng)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="transition-select" class="block text-xs font-bold text-slate-700">Hiệu ứng chuyển Slide (TikTok Style)</label>
+            <div class="mt-1.5 flex gap-1.5">
+              <select id="transition-select" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold focus:border-indigo-500 focus:outline-none">
+                <option value="anim-fade-up">Trôi mượt &amp; Chữ hiện dần</option>
+                <option value="anim-zoom-morph">Morph Phóng to điện ảnh</option>
+                <option value="anim-slide-left">Lướt ngang chuyên nghiệp</option>
+              </select>
+              <button id="replay-anim-btn" type="button" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100" title="Xem lại hiệu ứng">▶</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-bold text-slate-700">Bảng màu chuyên nghiệp (4 màu)</span>
+            <div id="theme-swatches" class="mt-2 grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-bold text-slate-700">Bố cục Slide hiện tại</span>
+            <div id="layout-buttons" class="mt-2 grid grid-cols-2 gap-1.5">
+              <button type="button" data-layout="title-hero" class="layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold">Bìa / Kết</button>
+              <button type="button" data-layout="kpi-cards" class="layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold">Thẻ số liệu KPI</button>
+              <button type="button" data-layout="two-col" class="layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold">So sánh 2 cột</button>
+              <button type="button" data-layout="steps-row" class="layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold">Quy trình 3 bước</button>
+              <button type="button" data-layout="image-right" class="layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold">Ảnh bên phải</button>
+              <button type="button" data-layout="image-left" class="layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold">Ảnh bên trái</button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3 space-y-2.5">
+            <span class="block text-xs font-bold text-slate-700">Tìm ảnh trên mạng (Wikimedia)</span>
+            <div class="flex gap-1.5">
+              <input id="web-img-query" type="text" placeholder="Ví dụ: Điện Biên Phủ, bản đồ..." class="flex-1 min-w-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+              <button id="search-web-img-btn" type="button" class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">Tìm</button>
+            </div>
+            <div id="web-img-results" class="hidden grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-1.5"></div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="use-img-bg-btn" type="button" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100">Đặt làm nền chữ</button>
+              <button id="toggle-slide-img-btn" type="button" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Bật / Tắt ảnh</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="toggle-decor-icons-btn" type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100">Icon trang trí: Bật</button>
+              <label class="cursor-pointer rounded-lg bg-slate-100 px-2 py-1.5 text-center text-[11px] font-semibold text-slate-700 hover:bg-slate-200">
+                <span>Tải ảnh lên</span>
+                <input id="upload-slide-img" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Admin VIP Unlock & Credit Manager Modal -->
+  <div id="admin-panel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Mở khóa tài khoản &amp; Cấp lượt miễn phí</h3>
+          <p class="text-[11px] text-slate-500">Chỉ Admin (duykhang.080124@gmail.com) được cấp lượt cho bạn bè và khách VIP.</p>
+        </div>
+        <button id="close-admin-panel" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- Add New Unlocked User -->
+      <form id="vip-add-form" class="mt-4 grid grid-cols-12 gap-2.5">
+        <div class="col-span-7">
+          <label for="vip-email-input" class="block text-[11px] font-semibold text-slate-700">Gmail người dùng</label>
+          <input id="vip-email-input" type="email" required placeholder="banbe@gmail.com" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="col-span-2">
+          <label for="vip-credits-input" class="block text-[11px] font-semibold text-slate-700">Số lượt</label>
+          <input id="vip-credits-input" type="number" min="1" value="5" required class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-bold focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="col-span-3 flex items-end">
+          <button type="submit" class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Mở khóa</button>
+        </div>
+      </form>
+
+      <!-- Unlocked Accounts List -->
+      <div class="mt-5 flex-1 overflow-y-auto border-t border-slate-100 pt-3">
+        <p class="text-xs font-bold text-slate-700 mb-2">Danh sách tài khoản đã mở khóa (Bấm vào tài khoản để thêm lượt)</p>
+        <div id="vip-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Selected VIP User Quick Top-up -->
+      <div id="vip-topup-box" class="mt-4 hidden rounded-xl border border-indigo-200 bg-indigo-50 p-3.5">
+        <p class="text-xs font-bold text-indigo-900">Thêm lượt cho: <span id="vip-selected-email"></span></p>
+        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+          <button type="button" data-add="1" class="vip-quick-add rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-200 hover:bg-indigo-100">+1 lượt</button>
+          <button type="button" data-add="5" class="vip-quick-add rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-200 hover:bg-indigo-100">+5 lượt</button>
+          <button type="button" data-add="10" class="vip-quick-add rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-indigo-700 border border-indigo-200 hover:bg-indigo-100">+10 lượt</button>
+          <div class="flex items-center gap-1.5 ml-auto">
+            <input id="vip-custom-add-input" type="number" min="1" placeholder="Số bất kỳ" class="w-24 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-bold" />
+            <button id="vip-custom-add-btn" type="button" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">Thêm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Account Switcher Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Đăng nhập tài khoản Google</h3>
+        <button id="close-auth-modal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <p class="mt-2 text-xs text-slate-600">Nhập tài khoản Gmail để sử dụng hoặc đổi sang tài khoản Admin (`duykhang.080124@gmail.com`).</p>
+      <form id="auth-form" class="mt-4 space-y-3.5">
+        <div>
+          <label for="auth-email-input" class="block text-xs font-semibold text-slate-700">Email Google (Gmail)</label>
+          <input id="auth-email-input" type="email" required placeholder="duykhang.080124@gmail.com" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-auth-modal" type="button" class="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Đóng</button>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bank / QR Settings Modal (Admin Only) -->
+  <div id="bank-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Cài đặt mã QR nhận tiền (Admin)</h3>
+        <button id="close-bank-modal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <form id="bank-form" class="mt-4 space-y-3.5">
+        <div>
+          <label for="bank-code-input" class="block text-xs font-semibold text-slate-700">Mã Ngân hàng (VietQR)</label>
+          <select id="bank-code-input" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="MB">MB Bank (Quân Đội)</option>
+            <option value="VCB">Vietcombank</option>
+            <option value="TCB">Techcombank</option>
+            <option value="ACB">ACB</option>
+            <option value="BIDV">BIDV</option>
+            <option value="VPB">VPBank</option>
+            <option value="TPB">TPBank</option>
+          </select>
+        </div>
+        <div>
+          <label for="bank-acc-input" class="block text-xs font-semibold text-slate-700">Số tài khoản</label>
+          <input id="bank-acc-input" type="text" required placeholder="Nhập số tài khoản của bạn" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="bank-owner-input" class="block text-xs font-semibold text-slate-700">Tên chủ tài khoản</label>
+          <input id="bank-owner-input" type="text" required value="LAM DUY KHANG" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-bank-modal" type="button" class="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Đóng</button>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">Lưu mã QR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fullscreen Presenter Modal -->
+  <div id="presenter-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-950 p-4 sm:p-8">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-white pb-4 pl-12 sm:pl-0">
+      <span id="presenter-counter" class="text-sm font-semibold text-slate-300">Slide 1 / 8</span>
+      <div class="flex items-center gap-2">
+        <button id="pres-prev" type="button" class="rounded-lg bg-white/10 px-3.5 py-2 text-xs font-semibold hover:bg-white/20">← Trước</button>
+        <button id="pres-next" type="button" class="rounded-lg bg-white/10 px-3.5 py-2 text-xs font-semibold hover:bg-white/20">Tiếp →</button>
+        <button id="pres-close" type="button" class="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold hover:bg-rose-700">Thoát</button>
+      </div>
+    </div>
+    <div class="flex flex-1 items-center justify-center">
+      <div id="presenter-stage" class="slide-canvas w-full max-w-5xl overflow-hidden rounded-2xl shadow-2xl"></div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_EMAIL = 'duykhang.080124@gmail.com';
+
+    const themes = [
+      { id: 'dark-pro', name: 'Navy + Xanh Cyan & Vàng Hổ Phách', bg: '#0f172a', text: '#f8fafc', muted: '#94a3b8', accent: '#38bdf8', secondary: '#fbbf24', card: '#1e293b', pptBg: '0F172A', pptText: 'F8FAFC', pptAccent: '38BDF8', pptCard: '1E293B' },
+      { id: 'warm-minimal', name: 'Kem Cổ Điển + Đỏ Đô & Vàng Đồng', bg: '#faf8f5', text: '#1c1917', muted: '#57534e', accent: '#991b1b', secondary: '#d97706', card: '#ffffff', pptBg: 'FAF8F5', pptText: '1C1917', pptAccent: '991B1B', pptCard: 'FFFFFF' },
+      { id: 'indigo-clean', name: 'Xanh Tím + Hồng San Hô', bg: '#eef2ff', text: '#1e1b4b', muted: '#4338ca', accent: '#4338ca', secondary: '#f43f5e', card: '#ffffff', pptBg: 'EEF2FF', pptText: '1E1B4B', pptAccent: '4338CA', pptCard: 'FFFFFF' },
+      { id: 'sage-corp', name: 'Xanh Ngọc + Cam Đất Hiện Đại', bg: '#f0fdf4', text: '#064e3b', muted: '#047857', accent: '#059669', secondary: '#ea580c', card: '#ffffff', pptBg: 'F0FDF4', pptText: '064E3B', pptAccent: '059669', pptCard: 'FFFFFF' },
+      { id: 'slate-gold', name: 'Than Chì + Vàng Kim & Xanh Bạc Hà', bg: '#18181b', text: '#fafafa', muted: '#a1a1aa', accent: '#f59e0b', secondary: '#34d399', card: '#27272a', pptBg: '18181B', pptText: 'FAFAFA', pptAccent: 'F59E0B', pptCard: '27272A' }
+    ];
+
+    const state = {
+      step: 1,
+      plan: 'starter',
+      unlockedZalo: false,
+      unlockOnlyMode: false,
+      topic: '',
+      audience: '',
+      slideCount: 8,
+      style: 'business',
+      autoImages: true,
+      fontFamily: 'Be Vietnam Pro',
+      titleSize: 34,
+      bodySize: 20,
+      themeId: 'warm-minimal',
+      bgStyle: 'auto',
+      transitionType: 'anim-fade-up',
+      showDecorIcons: true,
+      slides: [],
+      activeSlideIdx: 0,
+      isAdmin: false,
+      loggedInEmail: '',
+      vipUsers: {}, // { 'friend@gmail.com': 5 }
+      selectedVipEmail: '',
+      bank: {
+        code: 'MB',
+        account: '',
+        owner: 'LAM DUY KHANG'
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function normalizeEmail(raw) {
+      return (raw || '').trim().replace(/^@+/, '').toLowerCase();
+    }
+
+    function saveVipUsers() {
+      try {
+        localStorage.setItem('khang_vip_users_v1', JSON.stringify(state.vipUsers));
+      } catch (e) {}
+    }
+
+    function getUserFreeCredits() {
+      if (!state.loggedInEmail || state.isAdmin) return 0;
+      return Number(state.vipUsers[state.loggedInEmail]) || 0;
+    }
+
+    function renderAuthUI() {
+      const adminBadge = document.getElementById('admin-badge');
+      const openBankBtn = document.getElementById('open-bank-btn');
+      const openAdminPanelBtn = document.getElementById('open-admin-panel-btn');
+      const authLabel = document.getElementById('auth-btn-label');
+      const adminDirectBtn = document.getElementById('admin-direct-btn');
+      const creditsBadge = document.getElementById('user-credits-badge');
+      const freeBtn = document.getElementById('use-free-credit-btn');
+      const freeLabel = document.getElementById('use-free-credit-label');
+
+      const loginGate = document.getElementById('view-login-gate');
+      const stepperBar = document.getElementById('stepper-bar');
+
+      if (!state.loggedInEmail) {
+        loginGate.classList.remove('hidden');
+        stepperBar.classList.add('hidden');
+        [1, 2, 3].forEach((n) => document.getElementById(`view-step-${n}`).classList.add('hidden'));
+        authLabel.textContent = 'Đăng nhập Google';
+        adminBadge.classList.add('hidden');
+        openBankBtn.classList.add('hidden');
+        openAdminPanelBtn.classList.add('hidden');
+        creditsBadge.classList.add('hidden');
+        return;
+      }
+
+      loginGate.classList.add('hidden');
+      stepperBar.classList.remove('hidden');
+      setStep(state.step);
+      renderZaloVisibility();
+
+      if (state.isAdmin) {
+        adminBadge.classList.remove('hidden');
+        adminBadge.classList.add('inline-flex');
+        openBankBtn.classList.remove('hidden');
+        openBankBtn.classList.add('inline-flex');
+        openAdminPanelBtn.classList.remove('hidden');
+        openAdminPanelBtn.classList.add('inline-flex');
+        authLabel.textContent = 'Đăng xuất Admin';
+        adminDirectBtn.classList.remove('hidden');
+        adminDirectBtn.classList.add('inline-flex');
+        creditsBadge.classList.add('hidden');
+        freeBtn.classList.add('hidden');
+      } else {
+        adminBadge.classList.add('hidden');
+        adminBadge.classList.remove('inline-flex');
+        openBankBtn.classList.add('hidden');
+        openBankBtn.classList.remove('inline-flex');
+        openAdminPanelBtn.classList.add('hidden');
+        openAdminPanelBtn.classList.remove('inline-flex');
+        authLabel.textContent = `${state.loggedInEmail.split('@')[0]} (Đổi TK)`;
+        adminDirectBtn.classList.add('hidden');
+        adminDirectBtn.classList.remove('inline-flex');
+
+        const credits = getUserFreeCredits();
+        if (credits > 0) {
+          creditsBadge.textContent = `Miễn phí: ${credits} lượt`;
+          creditsBadge.classList.remove('hidden');
+          freeLabel.textContent = `Dùng 1 lượt miễn phí (Còn ${credits} lượt)`;
+          freeBtn.classList.remove('hidden');
+          freeBtn.classList.add('inline-flex');
+        } else {
+          creditsBadge.classList.add('hidden');
+          freeBtn.classList.add('hidden');
+          freeBtn.classList.remove('inline-flex');
+        }
+      }
+    }
+
+    function renderVipList() {
+      const listEl = document.getElementById('vip-list');
+      const entries = Object.entries(state.vipUsers);
+      if (entries.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-500 py-3 text-center">Chưa có tài khoản nào được mở khóa. Hãy nhập Gmail ở trên.</p>';
+        document.getElementById('vip-topup-box').classList.add('hidden');
+        return;
+      }
+      listEl.innerHTML = entries.map(([email, credits]) => {
+        const selected = email === state.selectedVipEmail;
+        return `
+          <div data-vip-email="${email}" class="vip-row flex items-center justify-between rounded-xl border p-3 cursor-pointer transition ${selected ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:bg-slate-50'}">
+            <div>
+              <p class="text-xs font-bold text-slate-900">${email}</p>
+              <p class="text-[11px] font-semibold text-emerald-700">Còn ${credits} lượt miễn phí</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="rounded-lg bg-indigo-100 px-2.5 py-1 text-[11px] font-bold text-indigo-700">+ Thêm lượt</span>
+              <button type="button" data-remove-vip="${email}" class="vip-remove-btn rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Khóa / Xóa">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const topupBox = document.getElementById('vip-topup-box');
+      if (state.selectedVipEmail && state.vipUsers[state.selectedVipEmail] !== undefined) {
+        document.getElementById('vip-selected-email').textContent = state.selectedVipEmail;
+        topupBox.classList.remove('hidden');
+      } else {
+        topupBox.classList.add('hidden');
+      }
+    }
+
+    function detectTopicBgStyle(topic) {
+      if (state.style === 'history_lit') return 'history';
+      if (state.style === 'stem') return 'tech';
+      const t = (topic || '').toLowerCase();
+      if (/lịch sử|chiến thắng|triều đại|cách mạng|cổ đại|thế chiến|di sản|vua|dân tộc/.test(t)) return 'history';
+      if (/công nghệ|ai|trí tuệ|phần mềm|lập trình|web|app|dữ liệu|chuyển đổi số/.test(t)) return 'tech';
+      if (/học|giáo dục|khoa học|sinh học|vật lý|hóa học|toán|đồ án|luận văn/.test(t)) return 'edu';
+      if (/kinh doanh|bán hàng|marketing|tài chính|doanh thu|startup|thương hiệu/.test(t)) return 'business';
+      return 'minimal';
+    }
+
+    function getEffectiveBgStyle() {
+      return state.bgStyle === 'auto' ? detectTopicBgStyle(state.topic) : state.bgStyle;
+    }
+
+    function createSlideBackgroundDataUrl(styleKey, theme) {
+      const c = document.createElement('canvas');
+      c.width = 1280;
+      c.height = 720;
+      const ctx = c.getContext('2d');
+
+      if (styleKey === 'history') {
+        // Parchment & vintage border (Canva History style)
+        const grad = ctx.createRadialGradient(640, 360, 120, 640, 360, 820);
+        grad.addColorStop(0, '#fbf5e6');
+        grad.addColorStop(1, '#eadbc0');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        // Subtle aged paper dots
+        ctx.fillStyle = 'rgba(120, 80, 40, 0.045)';
+        for (let i = 0; i < 160; i++) {
+          const x = (i * 97) % 1280;
+          const y = (i * 53) % 720;
+          ctx.fillRect(x, y, 3, 3);
+        }
+
+        // Classical double border
+        ctx.strokeStyle = 'rgba(139, 94, 52, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(28, 28, 1224, 664);
+        ctx.strokeStyle = 'rgba(139, 94, 52, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(40, 40, 1200, 640);
+
+        // Corner compass/seal ornaments
+        ctx.strokeStyle = 'rgba(139, 94, 52, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(1170, 610, 70, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(1170, 610, 52, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (styleKey === 'tech') {
+        // Futuristic Tech grid & glowing nodes
+        const grad = ctx.createLinearGradient(0, 0, 1280, 720);
+        grad.addColorStop(0, '#090d16');
+        grad.addColorStop(1, '#111c36');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < 1280; x += 64) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 720); ctx.stroke();
+        }
+        for (let y = 0; y < 720; y += 64) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1280, y); ctx.stroke();
+        }
+        // Soft glow orb
+        const orb = ctx.createRadialGradient(1120, 120, 10, 1120, 120, 340);
+        orb.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+        orb.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = orb;
+        ctx.fillRect(0, 0, 1280, 720);
+      } else if (styleKey === 'edu') {
+        // Soft academic dot-grid & organic wave
+        ctx.fillStyle = '#f7faf7';
+        ctx.fillRect(0, 0, 1280, 720);
+        ctx.fillStyle = 'rgba(5, 150, 105, 0.09)';
+        for (let x = 40; x < 1280; x += 48) {
+          for (let y = 40; y < 720; y += 48) {
+            ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx.beginPath();
+        ctx.arc(1240, 680, 220, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (styleKey === 'business') {
+        // Architectural editorial accent
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, 1280, 720);
+        ctx.fillStyle = theme.accent + '14';
+        ctx.beginPath();
+        ctx.moveTo(920, 0);
+        ctx.lineTo(1280, 0);
+        ctx.lineTo(1280, 720);
+        ctx.lineTo(1080, 720);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Minimalism soft radial glow
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, 1280, 720);
+        const glow = ctx.createRadialGradient(1080, 140, 20, 1080, 140, 420);
+        glow.addColorStop(0, theme.accent + '18');
+        glow.addColorStop(1, theme.accent + '00');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 1280, 720);
+      }
+      return c.toDataURL('image/png');
+    }
+
+    function createIllustrationDataUrl(topic, idx, theme) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = theme.card;
+      ctx.fillRect(0, 0, 640, 480);
+
+      ctx.fillStyle = theme.accent + '18';
+      ctx.beginPath();
+      ctx.arc(320, 230, 170, 0, Math.PI * 2);
+      ctx.fill();
+
+      const variant = idx % 3;
+      if (variant === 0) {
+        const bars = [
+          { h: 110, label: 'T1' },
+          { h: 145, label: 'T2' },
+          { h: 185, label: 'T3' },
+          { h: 255, label: 'T4', highlight: true }
+        ];
+        bars.forEach((b, i) => {
+          const x = 135 + i * 100;
+          ctx.fillStyle = b.highlight ? theme.accent : theme.muted + '55';
+          ctx.fillRect(x, 355 - b.h, 58, b.h);
+          ctx.fillStyle = theme.text;
+          ctx.font = 'bold 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.label, x + 29, 385);
+        });
+        ctx.fillStyle = theme.accent;
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText('↑ Tăng trưởng nổi bật', 320, 72);
+      } else if (variant === 1) {
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        const pts = [[120, 320], [250, 270], [380, 210], [510, 120]];
+        pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        pts.forEach(([x, y], i) => {
+          ctx.fillStyle = i === 3 ? theme.accent : theme.card;
+          ctx.strokeStyle = theme.accent;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(x, y, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.fillStyle = theme.text;
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Xu hướng cải thiện rõ rệt', 320, 425);
+      } else {
+        [150, 100, 52].forEach((r, i) => {
+          ctx.fillStyle = i === 2 ? theme.accent : theme.accent + (i === 0 ? '22' : '55');
+          ctx.beginPath();
+          ctx.arc(320, 230, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = theme.text;
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Trọng tâm mục tiêu', 320, 425);
+      }
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function getTopicKnowledgePack(topic) {
+      const t = (topic || '').toLowerCase();
+      if (/điện biên phủ|dien bien phu/.test(t)) {
+        return [
+          {
+            kicker: 'LỊCH SỬ VIỆT NAM • 1954',
+            title: topic,
+            bullets: ['56 ngày đêm khoét núi, ngủ hầm (13/03 – 07/05/1954)', 'Chiến thắng lịch sử "Lừng lẫy năm châu, chấn động địa cầu"'],
+            notes: 'Giới thiệu tổng quan về chiến dịch Điện Biên Phủ — đỉnh cao của cuộc kháng chiến chống thực dân Pháp.',
+            layout: 'title-hero'
+          },
+          {
+            kicker: '01 • BỐI CẢNH & MỤC TIÊU',
+            title: 'Vì sao Điện Biên Phủ trở thành điểm quyết chiến?',
+            bullets: [
+              'Pháp lập tập đoàn cứ điểm mạnh nhất Đông Dương (kế hoạch Navarre)',
+              'Mục tiêu của ta: Tiêu diệt sinh lực địch, giải phóng Tây Bắc',
+              'Đại tướng Võ Nguyên Giáp chuyển phương châm sang "Đánh chắc, tiến chắc"'
+            ],
+            notes: 'Giải thích bối cảnh cuối năm 1953 – đầu 1954 và quyết định lịch sử chuyển từ "Đánh nhanh, thắng nhanh" sang "Đánh chắc, tiến chắc".',
+            layout: 'image-right'
+          },
+          {
+            kicker: '02 • CON SỐ BIẾT NÓI',
+            title: 'Quy mô và sức mạnh của chiến dịch',
+            bullets: [
+              '56 ngày | Chiến đấu liên tục qua 3 đợt tiến công lớn',
+              '49 cứ điểm | Hệ thống phòng ngự kiên cố bị bẻ gãy hoàn toàn',
+              '16.200+ | Quân địch bị tiêu diệt và bắt sống tại mặt trận'
+            ],
+            notes: 'Nhấn mạnh 3 con số ấn tượng để người nghe hình dung mức độ khốc liệt và quy mô của trận đánh.',
+            layout: 'kpi-cards'
+          },
+          {
+            kicker: '03 • DIỄN BIẾN 3 ĐỢT TIẾN CÔNG',
+            title: 'Mốc thời gian vàng từ 13/03 đến 07/05/1954',
+            bullets: [
+              'Đợt 1 (13–17/03): Diệt gọn cụm cứ điểm Him Lam & Độc Lập, mở cửa Bắc',
+              'Đợt 2 (30/03–30/04): Siết chặt vòng vây, đánh chiếm các đồi phía Đông (đồi A1)',
+              'Đợt 3 (01–07/05): Tổng công kích, bắt sống tướng De Castries lúc 17h30 ngày 07/05'
+            ],
+            notes: 'Trình bày rõ 3 đợt tiến công theo đúng trình tự thời gian lịch sử.',
+            layout: 'steps-row'
+          },
+          {
+            kicker: '04 • PHÂN TÍCH CHIẾN THUẬT',
+            title: 'Sự khác biệt tạo nên chiến thắng',
+            bullets: [
+              'Phía Pháp: Chủ quan vào "pháo đài bất khả xâm phạm", phụ thuộc tiếp vận đường không',
+              'Phía Pháp: Bị cô lập hoàn toàn khi sân bay Mường Thanh bị khống chế',
+              'Phía ta: Kéo pháo vào trận địa an toàn, xây dựng mạng lưới giao thông hào',
+              'Phía ta: Hậu phương chi viện hàng vạn dân công hỏa tuyến, xe đạp thồ'
+            ],
+            notes: 'So sánh 2 cột để làm rõ vì sao quân đội ta chiến thắng trước vũ khí hiện đại của đối phương.',
+            layout: 'two-col'
+          },
+          {
+            kicker: '05 • ĐỈNH CAO LÒNG DŨNG CẢM',
+            title: 'Những tấm gương bất tử trong chiến dịch',
+            bullets: [
+              'Tô Vĩnh Diện lấy thân mình chèn bánh pháo giữ hỏa lực',
+              'Phan Đình Giót lấy thân lấp lỗ châu mai mở đường xung phong',
+              'Bế Văn Đàn lấy vai làm giá súng cho đồng đội chiến đấu'
+            ],
+            notes: 'Kể ngắn gọn tinh thần hy sinh anh dũng của các chiến sĩ làm nên sức mạnh tinh thần vô song.',
+            layout: 'image-left'
+          },
+          {
+            kicker: '06 • Ý NGHĨA LỊCH SỬ',
+            title: 'Giá trị trường tồn với dân tộc và thế giới',
+            bullets: [
+              'Chấm dứt ách thống trị của thực dân Pháp tại Việt Nam',
+              'Buộc Pháp ký Hiệp định Giơ-ne-vơ (21/07/1954) lập lại hòa bình Đông Dương',
+              'Cổ vũ mạnh mẽ phong trào giải phóng dân tộc trên toàn thế giới'
+            ],
+            notes: 'Chốt lại 3 ý nghĩa lớn nhất về quân sự, ngoại giao và tầm vóc quốc tế.',
+            layout: 'image-right'
+          },
+          {
+            kicker: 'TỔNG KẾT & THẢO LUẬN',
+            title: 'Hào khí Điện Biên Phủ còn mãi đến hôm nay',
+            bullets: [
+              'Bài học về ý chí tự lực, đoàn kết và tư duy chiến lược sáng suốt',
+              'Cảm ơn thầy cô và các bạn đã lắng nghe!'
+            ],
+            notes: 'Kết bài trang trọng và mời cả lớp thảo luận, đặt câu hỏi.',
+            layout: 'title-hero'
+          }
+        ];
+      }
+      if (/trí tuệ nhân tạo|artificial intelligence|ai/.test(t)) {
+        return [
+          {
+            kicker: 'TÌM HIỂU CHUYÊN SÂU • CÔNG NGHỆ',
+            title: topic,
+            bullets: ['Khái niệm • Lịch sử phát triển • Ứng dụng & Tương lai'],
+            notes: 'Mở đầu bài tìm hiểu về Trí tuệ nhân tạo và tác động đến đời sống.',
+            layout: 'title-hero'
+          },
+          {
+            kicker: '01 • KHÁI NIỆM & MỤC TIÊU',
+            title: 'Trí tuệ nhân tạo (AI) thực chất là gì?',
+            bullets: [
+              'Hệ thống máy tính mô phỏng khả năng học hỏi và suy luận của con người',
+              'Mục tiêu: Tự động hóa tác vụ phức tạp và hỗ trợ ra quyết định nhanh',
+              'Hoạt động dựa trên dữ liệu lớn (Big Data) và thuật toán học máy'
+            ],
+            notes: 'Giải thích đơn giản khái niệm AI để mọi người dễ hình dung.',
+            layout: 'image-right'
+          },
+          {
+            kicker: '02 • MỐC THỜI GIAN PHÁT TRIỂN',
+            title: 'Hành trình từ ý tưởng đến bùng nổ toàn cầu',
+            bullets: [
+              '1956 | Thuật ngữ AI chính thức ra đời tại hội nghị Dartmouth',
+              '2012 | Học sâu (Deep Learning) bứt phá nhận diện hình ảnh',
+              '2022–Nay | AI tạo sinh (GenAI) viết văn, lập trình, tạo ảnh & video'
+            ],
+            notes: 'Điểm qua 3 cột mốc quan trọng nhất của lịch sử AI.',
+            layout: 'kpi-cards'
+          },
+          {
+            kicker: '03 • CÁCH AI HOẠT ĐỘNG',
+            title: '3 bước giúp máy tính "học" thông minh hơn',
+            bullets: [
+              'Bước 1: Thu thập và làm sạch lượng dữ liệu khổng lồ',
+              'Bước 2: Huấn luyện mô hình tìm ra quy luật ẩn trong dữ liệu',
+              'Bước 3: Dự đoán, tạo nội dung mới và tự cải thiện qua phản hồi'
+            ],
+            notes: 'Minh họa cơ chế hoạt động cốt lõi của AI một cách dễ hiểu.',
+            layout: 'steps-row'
+          },
+          {
+            kicker: '04 • PHÂN TÍCH 2 MẶT',
+            title: 'Cơ hội bứt phá và Thách thức đi kèm',
+            bullets: [
+              'Lợi ích: Tăng năng suất học tập, làm việc gấp nhiều lần',
+              'Lợi ích: Cá nhân hóa y tế, giáo dục và nghiên cứu khoa học',
+              'Thách thức: Nguy cơ tin giả, deepfake và rò rỉ dữ liệu cá nhân',
+              'Thách thức: Đòi hỏi con người liên tục cập nhật kỹ năng mới'
+            ],
+            notes: 'Phân tích khách quan cả mặt tích cực lẫn rủi ro của AI.',
+            layout: 'two-col'
+          },
+          {
+            kicker: '05 • ỨNG DỤNG THỰC TẾ',
+            title: 'AI đang hiện diện ở đâu quanh chúng ta?',
+            bullets: [
+              'Học tập: Gia sư ảo giải thích bài tập, tóm tắt tài liệu, dịch thuật',
+              'Y tế: Hỗ trợ đọc phim X-quang và phát hiện bệnh sớm',
+              'Đời sống: Bản đồ thông minh, gợi ý nội dung, xe tự hành'
+            ],
+            notes: 'Liên hệ các ứng dụng quen thuộc với học sinh và thầy cô.',
+            layout: 'image-left'
+          },
+          {
+            kicker: '06 • Ý NGHĨA & ĐỊNH HƯỚNG',
+            title: 'Làm chủ AI thay vì phụ thuộc vào AI',
+            bullets: [
+              'AI là công cụ hỗ trợ tư duy, không thay thế sự sáng tạo của con người',
+              'Luôn kiểm chứng thông tin và sử dụng AI có trách nhiệm'
+            ],
+            notes: 'Đưa ra thông điệp cân bằng và thiết thực.',
+            layout: 'image-right'
+          },
+          {
+            kicker: 'TỔNG KẾT & THẢO LUẬN',
+            title: 'Cảm ơn thầy cô và các bạn đã lắng nghe!',
+            bullets: ['Bạn đang dùng AI vào việc gì hiệu quả nhất?', 'Cùng chia sẻ và thảo luận nhé!'],
+            notes: 'Mở câu hỏi tương tác với cả lớp.',
+            layout: 'title-hero'
+          }
+        ];
+      }
+      return null;
+    }
+
+    function generateAISlides() {
+      const topic = state.topic.trim() || 'Chủ đề tìm hiểu';
+      const count = state.slideCount;
+      const detectedBg = getEffectiveBgStyle();
+      if (state.bgStyle === 'auto') {
+        if (detectedBg === 'tech') {
+          state.themeId = 'dark-pro';
+          state.fontFamily = 'Inter';
+        } else if (detectedBg === 'history') {
+          state.themeId = 'warm-minimal';
+          state.fontFamily = 'Merriweather';
+        } else if (detectedBg === 'edu') {
+          state.themeId = 'sage-corp';
+          state.fontFamily = 'Be Vietnam Pro';
+        }
+        const fontEl = document.getElementById('font-select');
+        if (fontEl) fontEl.value = state.fontFamily;
+      }
+      const theme = themes.find((t) => t.id === state.themeId) || themes[1];
+
+      const richPack = getTopicKnowledgePack(topic);
+      const blueprints = richPack || [
+        {
+          kicker: state.style === 'teacher' ? 'BÀI GIẢNG ĐIỆN TỬ' : 'TÌM HIỂU & PHÂN TÍCH',
+          title: topic,
+          bullets: ['Bối cảnh • Mốc thời gian • Diễn biến • Ý nghĩa'],
+          notes: `Mở đầu: Hôm nay chúng ta cùng tìm hiểu sâu về "${topic}" từ bối cảnh, diễn biến đến ý nghĩa thực tiễn.`,
+          layout: 'title-hero'
+        },
+        {
+          kicker: '01 • BỐI CẢNH & MỤC TIÊU',
+          title: `Nguồn gốc và mục tiêu cốt lõi của ${topic}`,
+          bullets: [
+            `Hoàn cảnh lịch sử / thực tiễn dẫn đến ${topic}`,
+            'Mục tiêu trọng tâm cần giải quyết hoặc đạt được',
+            'Những nhân vật, lực lượng hoặc yếu tố đóng vai trò chính'
+          ],
+          notes: `Trình bày lý do vì sao ${topic} xuất hiện và mục tiêu ban đầu là gì.`,
+          layout: 'image-right'
+        },
+        {
+          kicker: '02 • MỐC THỜI GIAN & QUY MÔ',
+          title: `Những cột mốc đáng chú ý của ${topic}`,
+          bullets: [
+            'Giai đoạn 1 | Khởi phát và hình thành nền tảng ban đầu',
+            'Giai đoạn 2 | Bước ngoặt quan trọng làm thay đổi cục diện',
+            'Giai đoạn 3 | Hoàn thiện và tạo ra kết quả rõ nét'
+          ],
+          notes: 'Nhấn mạnh 3 cột mốc lớn giúp người nghe nắm bắt dòng chảy sự kiện.',
+          layout: 'kpi-cards'
+        },
+        {
+          kicker: '03 • DIỄN BIẾN / CƠ CHẾ',
+          title: `${topic} đã diễn ra như thế nào?`,
+          bullets: [
+            'Diễn biến mở đầu: Tạo thế chủ động và tập hợp lực lượng',
+            'Cao trào quyết định: Xử lý điểm nút quan trọng nhất',
+            'Kết thúc: Đạt mục tiêu đề ra và chuyển sang giai đoạn mới'
+          ],
+          notes: 'Kể lại mạch diễn biến chính từ đầu đến cuối theo trình tự logic.',
+          layout: 'steps-row'
+        },
+        {
+          kicker: '04 • PHÂN TÍCH ĐA CHIỀU',
+          title: 'Nguyên nhân thành công và bài học rút ra',
+          bullets: [
+            'Yếu tố khách quan: Điều kiện bối cảnh và xu thế thời đại',
+            'Yếu tố chủ quan: Chiến lược đúng đắn và sự chuẩn bị kỹ lưỡng',
+            'Tác động tích cực: Giá trị nổi bật mang lại cho cộng đồng',
+            'Hạn chế / Thách thức: Điểm cần khắc phục để hoàn thiện hơn'
+          ],
+          notes: 'Phân tích nguyên nhân và tác động ở 2 khía cạnh để bài thuyết trình có chiều sâu.',
+          layout: 'two-col'
+        },
+        {
+          kicker: '05 • Ý NGHĨA & GIÁ TRỊ',
+          title: `Ý nghĩa thực tiễn của ${topic}`,
+          bullets: [
+            'Tạo dấu ấn quan trọng trong lĩnh vực / giai đoạn tương ứng',
+            'Mở ra hướng phát triển hoặc bài học kinh nghiệm quý giá',
+            'Giá trị vẫn còn nguyên tính thời sự đến ngày nay'
+          ],
+          notes: 'Làm rõ câu hỏi: Tại sao chúng ta cần tìm hiểu về chủ đề này hôm nay?',
+          layout: 'image-left'
+        },
+        {
+          kicker: '06 • TÓM TẮT GHI NHỚ',
+          title: '3 ý đọng lại sau bài tìm hiểu',
+          bullets: [
+            'Bản chất | Hiểu đúng mục tiêu và nguyên nhân cốt lõi',
+            'Diễn biến | Nhớ rõ trình tự các mốc quan trọng',
+            'Ý nghĩa | Biết liên hệ và vận dụng vào thực tế'
+          ],
+          notes: 'Tóm gọn 3 điểm chốt để người nghe nhớ lâu.',
+          layout: 'kpi-cards'
+        },
+        {
+          kicker: 'TỔNG KẾT & THẢO LUẬN',
+          title: 'Cảm ơn thầy cô và các bạn đã lắng nghe!',
+          bullets: [
+            `Cùng trao đổi thêm các góc nhìn về ${topic}`,
+            'Rất mong nhận được câu hỏi và góp ý từ mọi người'
+          ],
+          notes: 'Kết thúc bài thuyết trình và mời mọi người đặt câu hỏi.',
+          layout: 'title-hero'
+        }
+      ];
+
+      const generated = [];
+      for (let i = 0; i < count; i++) {
+        let bp;
+        if (i < blueprints.length - 1) {
+          bp = blueprints[i];
+        } else if (i === count - 1) {
+          bp = blueprints[blueprints.length - 1];
+        } else {
+          const cycleLayouts = ['image-right', 'two-col', 'steps-row', 'kpi-cards', 'image-left'];
+          const chosenLayout = cycleLayouts[i % cycleLayouts.length];
+          bp = {
+            kicker: `0${i} • PHÂN TÍCH MỞ RỘNG`,
+            title: `Góc nhìn bổ sung ${i} về ${topic}`,
+            bullets: chosenLayout === 'kpi-cards'
+              ? ['Điểm nhấn 1 | Dữ kiện tiêu biểu', 'Điểm nhấn 2 | Tác động trực tiếp', 'Điểm nhấn 3 | Bài học liên hệ']
+              : chosenLayout === 'two-col'
+              ? ['Bối cảnh trước đó: Những điều kiện còn hạn chế', 'Bối cảnh trước đó: Nhu cầu thay đổi cấp thiết', 'Chuyển biến mới: Giải pháp mang tính đột phá', 'Chuyển biến mới: Kết quả ghi nhận rõ rệt']
+              : [`Phân tích sâu khía cạnh ${i} của ${topic}`, 'Dẫn chứng thực tế minh họa cho luận điểm', 'Ý nghĩa đối với bức tranh toàn cảnh'],
+            notes: `Phần phân tích mở rộng số ${i} giúp làm rõ thêm chủ đề ${topic}.`,
+            layout: chosenLayout
+          };
+        }
+
+        generated.push({
+          id: 's_' + i + '_' + Date.now(),
+          kicker: bp.kicker,
+          title: bp.title,
+          bullets: [...bp.bullets],
+          notes: bp.notes,
+          layout: bp.layout,
+          hasImage: state.autoImages && (bp.layout === 'image-right' || bp.layout === 'image-left'),
+          imageData: createIllustrationDataUrl(topic, i, theme)
+        });
+      }
+
+      state.slides = generated;
+      state.activeSlideIdx = 0;
+      autoPopulateWebImages();
+    }
+
+    function setStep(step) {
+      state.step = step;
+      if (!state.loggedInEmail) return;
+      [1, 2, 3].forEach((n) => {
+        document.getElementById(`view-step-${n}`).classList.toggle('hidden', n !== step);
+        const ind = document.getElementById(`step-ind-${n}`);
+        const circle = ind.querySelector('span');
+        if (n === step) {
+          ind.className = 'flex items-center gap-2 text-indigo-600';
+          circle.className = 'flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs text-white';
+        } else if (n < step) {
+          ind.className = 'flex items-center gap-2 text-emerald-600';
+          circle.className = 'flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs text-white';
+        } else {
+          ind.className = 'flex items-center gap-2 text-slate-400';
+          circle.className = 'flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-600';
+        }
+      });
+    }
+
+    function renderZaloVisibility() {
+      const show = Boolean(state.unlockedZalo);
+      document.getElementById('zalo-lock-box-1').classList.toggle('hidden', show);
+      const u1 = document.getElementById('zalo-unlocked-box-1');
+      u1.classList.toggle('hidden', !show);
+      u1.classList.toggle('flex', show);
+      document.getElementById('zalo-lock-box-2').classList.toggle('hidden', show);
+      document.getElementById('zalo-unlocked-box-2').classList.toggle('hidden', !show);
+    }
+
+    function updatePlanUI() {
+      const isStarter = state.plan === 'starter';
+      const isPro = state.plan === 'pro';
+      const maxSlides = isPro ? 25 : (isStarter ? 4 : 8);
+      const countInput = document.getElementById('slide-count-input');
+      countInput.max = maxSlides;
+      if (Number(countInput.value) > maxSlides) countInput.value = maxSlides;
+      state.slideCount = Number(countInput.value) || maxSlides;
+
+      document.getElementById('slide-limit-hint').textContent = isPro
+        ? 'Tối đa 25 slide (Gói Nâng cấp 25k)'
+        : (isStarter ? 'Tối đa 4 slide (Gói Khởi đầu 5k)' : 'Tối đa 8 slide (Gói Cơ bản 10k)');
+
+      const starterBtn = document.getElementById('plan-starter-btn');
+      const basicBtn = document.getElementById('plan-basic-btn');
+      const proBtn = document.getElementById('plan-pro-btn');
+
+      const setCard = (btn, active, activeText, idleText) => {
+        btn.className = active
+          ? 'plan-card group relative flex flex-col justify-between rounded-2xl border-2 border-indigo-600 bg-white p-5 text-left shadow-sm transition'
+          : 'plan-card group relative flex flex-col justify-between rounded-2xl border-2 border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-indigo-300';
+        const p = btn.querySelector('p:last-child');
+        p.textContent = active ? activeText : idleText;
+        p.className = active ? 'mt-4 text-xs font-semibold text-indigo-600' : 'mt-4 text-xs font-semibold text-slate-500';
+      };
+
+      setCard(starterBtn, isStarter, 'Đang chọn gói 5k', 'Chọn gói 5k (Mở SĐT Zalo)');
+      setCard(basicBtn, state.plan === 'basic', 'Đang chọn gói 10k', 'Chọn gói 10k / 8 slide');
+      setCard(proBtn, isPro, 'Đang chọn gói Pro 25k', 'Nâng cấp lên 25k / 25 slide');
+
+      const badge = document.getElementById('active-plan-badge');
+      badge.classList.remove('hidden');
+      badge.textContent = isPro ? 'Gói Pro: 25k / 25 slide' : (isStarter ? 'Khởi đầu: 5k / 4 slide' : 'Cơ bản: 10k / 8 slide');
+      renderZaloVisibility();
+    }
+
+    function renderQRCode() {
+      const isPro = state.plan === 'pro';
+      const isStarter = state.plan === 'starter';
+      const isUnlockOnly = state.unlockOnlyMode;
+      const amount = isUnlockOnly ? 5000 : (isPro ? 25000 : (isStarter ? 5000 : 10000));
+      const memo = isUnlockOnly ? 'MOKHOASDT' : (isPro ? 'SLIDE25K' : (isStarter ? 'SLIDE5K' : 'SLIDE10K'));
+      document.getElementById('pay-plan-name').textContent = isUnlockOnly
+        ? 'Mở khóa SĐT Quản trị viên (Liên hệ Free)'
+        : (isPro ? 'Gói Nâng Cấp Pro (Tối đa 25 Slide)' : (isStarter ? 'Gói Cơ Bản Nhất (4 Slide + Mở SĐT Zalo)' : 'Gói Cơ Bản (Tối đa 8 Slide)'));
+      document.getElementById('confirm-paid-btn').querySelector('span').textContent = isUnlockOnly
+        ? 'Đã thanh toán 5.000đ — Hiện SĐT Quản trị viên'
+        : 'Đã thanh toán — Tạo Slide AI ngay';
+      renderZaloVisibility();
+      document.getElementById('pay-amount').textContent = amount.toLocaleString('vi-VN') + 'đ';
+      document.getElementById('pay-memo').textContent = memo;
+      document.getElementById('upgrade-box').classList.toggle('hidden', isPro);
+
+      document.getElementById('qr-owner-name').textContent = state.bank.owner || 'LAM DUY KHANG';
+      const container = document.getElementById('qr-container');
+
+      if (state.bank.account.trim()) {
+        const url = `https://img.vietqr.io/image/${encodeURIComponent(state.bank.code)}-${encodeURIComponent(state.bank.account.trim())}-compact2.png?amount=${amount}&addInfo=${memo}&accountName=${encodeURIComponent(state.bank.owner)}`;
+        container.innerHTML = `<img src="${url}" alt="Mã QR thanh toán" class="h-full w-full object-contain" />`;
+        document.getElementById('qr-bank-display').textContent = `${state.bank.code} • STK: ${state.bank.account}`;
+      } else {
+        container.innerHTML = `
+          <div class="flex flex-col items-center justify-center text-center p-3">
+            <i data-lucide="qr-code" class="h-24 w-24 text-slate-800"></i>
+            <p class="mt-2 text-[11px] font-semibold text-slate-600">Mã QR mẫu (${amount.toLocaleString('vi-VN')}đ)</p>
+          </div>
+        `;
+        document.getElementById('qr-bank-display').textContent = 'Admin đăng nhập để gắn số tài khoản VietQR';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    async function fetchWebImages(query) {
+      const q = (query || state.topic || '').trim();
+      if (!q) return [];
+      const urls = [];
+      try {
+        const viUrl = `https://vi.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=10&prop=pageimages&pithumbsize=1000&format=json&origin=*`;
+        const res = await fetch(viUrl);
+        if (res.ok) {
+          const data = await res.json();
+          const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+          pages.forEach((p) => {
+            if (p.thumbnail && p.thumbnail.source) urls.push(p.thumbnail.source);
+          });
+        }
+      } catch (e) {}
+      if (urls.length < 3) {
+        try {
+          const cmUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=1000&format=json&origin=*`;
+          const res2 = await fetch(cmUrl);
+          if (res2.ok) {
+            const data2 = await res2.json();
+            const pages2 = (data2.query && data2.query.pages) ? Object.values(data2.query.pages) : [];
+            pages2.forEach((p) => {
+              const info = p.imageinfo && p.imageinfo[0];
+              const src = info && (info.thumburl || info.url);
+              if (src && !/\.(svg|pdf|ogg|webm)$/i.test(src)) urls.push(src);
+            });
+          }
+        } catch (e) {}
+      }
+      return [...new Set(urls)].slice(0, 10);
+    }
+
+    async function autoPopulateWebImages() {
+      if (!state.autoImages || !state.topic) return;
+      const found = await fetchWebImages(state.topic);
+      if (!found.length) return;
+      state.slides.forEach((sl, idx) => {
+        const imgUrl = found[idx % found.length];
+        sl.imageData = imgUrl;
+        // Apply different searched background images on cover, KPI, steps, two-col, and closing slides
+        if (sl.layout !== 'image-right' && sl.layout !== 'image-left') {
+          sl.useAsBg = true;
+        }
+      });
+      if (state.step === 3) renderWorkspace();
+    }
+
+    function getDecorIconHtml(bgStyleKey, accentColor, secondaryColor) {
+      if (!state.showDecorIcons) return '';
+      const sets = {
+        history: [
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${secondaryColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`
+        ],
+        tech: [
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${secondaryColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><line x1="10.5" y1="7.5" x2="6.5" y2="16.5"/><line x1="13.5" y1="7.5" x2="17.5" y2="16.5"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
+        ],
+        edu: [
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${secondaryColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+        ],
+        business: [
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${secondaryColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
+          `<svg viewBox="0 0 24 24" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`
+        ]
+      };
+      const chosen = sets[bgStyleKey] || sets.edu;
+      return `<div class="inline-flex items-center gap-1.5 mb-1.5 self-start">${chosen.map((svg) => `<span style="border-color:${accentColor}44;background:${accentColor}1a" class="inline-flex items-center justify-center rounded-lg border p-1">${svg}</span>`).join('')}</div>`;
+    }
+
+    function getResponsiveScale(el, maxScale = 1.05) {
+      const w = (el && el.clientWidth) ? el.clientWidth : window.innerWidth;
+      return Math.max(0.36, Math.min(maxScale, w / 920));
+    }
+
+    function buildSlideHTML(slide, theme, scaleFactor = 1) {
+      const titlePx = Math.round(state.titleSize * scaleFactor);
+      const bodyPx = Math.round(state.bodySize * scaleFactor);
+      const kickerPx = Math.max(10, Math.round(12 * scaleFactor));
+      const cleanBullets = slide.bullets.filter((b) => b.trim() !== '');
+      const bgStyleKey = getEffectiveBgStyle();
+      const bgUrl = (slide.useAsBg && slide.imageData) ? slide.imageData : createSlideBackgroundDataUrl(bgStyleKey, theme);
+      const hasPhotoBg = Boolean(slide.useAsBg && slide.imageData);
+      const effectiveTextColor = hasPhotoBg ? '#ffffff' : (bgStyleKey === 'history' ? '#2c1810' : (bgStyleKey === 'tech' ? '#f8fafc' : (bgStyleKey === 'edu' ? '#064e3b' : theme.text)));
+      const effectiveMuted = hasPhotoBg ? '#e2e8f0' : theme.muted;
+      const effectiveAccent = hasPhotoBg ? '#fde68a' : (bgStyleKey === 'history' ? '#991b1b' : theme.accent);
+      const effectiveSecondary = hasPhotoBg ? '#38bdf8' : (theme.secondary || '#d97706');
+      const effectiveCardBg = hasPhotoBg ? 'rgba(15, 23, 42, 0.72)' : theme.card;
+      const animCls = state.transitionType || 'anim-fade-up';
+      const scrim = hasPhotoBg
+        ? (bgStyleKey === 'history'
+          ? 'linear-gradient(rgba(38, 20, 8, 0.74), rgba(28, 14, 5, 0.84)), '
+          : 'linear-gradient(rgba(15, 23, 42, 0.74), rgba(15, 23, 42, 0.84)), ')
+        : '';
+      const bgInline = `background-image:${scrim}url('${bgUrl}');background-size:cover;background-position:center;color:${effectiveTextColor};font-family:'${state.fontFamily}',sans-serif;`;
+      const decorBadge = getDecorIconHtml(bgStyleKey, effectiveAccent, effectiveSecondary);
+
+      const kickerHtml = `${decorBadge}${slide.kicker ? `<p style="color:${effectiveAccent};font-size:${kickerPx}px;animation-delay:0.06s" class="stagger-item font-bold uppercase tracking-widest mb-1.5">${slide.kicker}</p>` : ''}`;
+
+      if (slide.layout === 'title-hero') {
+        return `
+          <div style="${bgInline}" class="${animCls} flex h-full w-full flex-col items-center justify-center overflow-y-auto p-4 sm:p-8 text-center">
+            ${kickerHtml}
+            <div style="background:${theme.accent}" class="mb-4 h-1.5 w-16 rounded-full"></div>
+            <h2 style="font-size:${Math.round(titlePx * 1.2)}px;line-height:1.18;animation-delay:0.16s" class="stagger-item font-extrabold tracking-tight max-w-2xl">${slide.title}</h2>
+            <div style="font-size:${bodyPx}px;color:${effectiveMuted}" class="mt-5 space-y-1.5 font-medium">
+              ${cleanBullets.map((b) => `<p>${b}</p>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (slide.layout === 'kpi-cards') {
+        const cards = cleanBullets.slice(0, 3).map((b) => {
+          const parts = b.split('|');
+          const stat = parts.length > 1 ? parts[0].trim() : '★';
+          const desc = parts.length > 1 ? parts[1].trim() : b;
+          return `
+            <div style="background:${effectiveCardBg};border-color:${effectiveAccent}55" class="rounded-xl sm:rounded-2xl border p-2 sm:p-4 shadow-sm flex flex-col justify-center">
+              <p style="color:${effectiveAccent};font-size:${Math.round(titlePx * 0.95)}px" class="font-extrabold leading-none">${stat}</p>
+              <p style="font-size:${Math.round(bodyPx * 0.82)}px;color:${effectiveTextColor}" class="mt-2.5 font-medium leading-snug opacity-90">${desc}</p>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div style="${bgInline}" class="${animCls} flex h-full w-full flex-col justify-center overflow-y-auto p-4 sm:p-8">
+            ${kickerHtml}
+            <h2 style="font-size:${titlePx}px;line-height:1.2;animation-delay:0.16s" class="stagger-item font-extrabold">${slide.title}</h2>
+            <div class="mt-3 sm:mt-6 grid grid-cols-3 gap-2 sm:gap-4">${cards}</div>
+          </div>
+        `;
+      }
+
+      if (slide.layout === 'two-col') {
+        const mid = Math.ceil(cleanBullets.length / 2);
+        const leftItems = cleanBullets.slice(0, mid);
+        const rightItems = cleanBullets.slice(mid);
+        const renderCol = (items, isAccent) => `
+          <div style="background:${effectiveCardBg};border-top:4px solid ${isAccent ? effectiveAccent : effectiveSecondary}" class="rounded-lg sm:rounded-xl p-2.5 sm:p-4 shadow-sm">
+            <ul style="font-size:${Math.round(bodyPx * 0.9)}px;line-height:1.5" class="space-y-2">
+              ${items.map((b) => `<li class="flex items-start gap-2"><span style="color:${isAccent ? theme.accent : theme.muted}" class="font-bold">•</span><span>${b}</span></li>`).join('')}
+            </ul>
+          </div>
+        `;
+        return `
+          <div style="${bgInline}" class="${animCls} flex h-full w-full flex-col justify-center overflow-y-auto p-4 sm:p-8">
+            ${kickerHtml}
+            <h2 style="font-size:${titlePx}px;line-height:1.2;animation-delay:0.16s" class="stagger-item font-extrabold">${slide.title}</h2>
+            <div class="mt-3 sm:mt-5 grid grid-cols-2 gap-2 sm:gap-4">${renderCol(leftItems, false)}${renderCol(rightItems, true)}</div>
+          </div>
+        `;
+      }
+
+      if (slide.layout === 'steps-row') {
+        const steps = cleanBullets.slice(0, 3).map((b, i) => `
+          <div style="background:${effectiveCardBg};border-color:${effectiveAccent}55" class="rounded-lg sm:rounded-xl border p-2 sm:p-4 shadow-sm">
+            <span style="background:${effectiveSecondary};color:#ffffff" class="inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold">${i + 1}</span>
+            <p style="font-size:${Math.round(bodyPx * 0.88)}px;line-height:1.45" class="mt-3 font-semibold">${b}</p>
+          </div>
+        `).join('');
+        return `
+          <div style="${bgInline}" class="${animCls} flex h-full w-full flex-col justify-center overflow-y-auto p-4 sm:p-8">
+            ${kickerHtml}
+            <h2 style="font-size:${titlePx}px;line-height:1.2;animation-delay:0.16s" class="stagger-item font-extrabold">${slide.title}</h2>
+            <div class="mt-3 sm:mt-6 grid grid-cols-3 gap-2 sm:gap-4">${steps}</div>
+          </div>
+        `;
+      }
+
+      const bulletsHtml = cleanBullets
+        .map((b, bi) => `<li style="animation-delay:${0.28 + bi * 0.14}s" class="stagger-item flex items-start gap-2.5"><span style="color:${effectiveAccent}" class="font-bold">•</span><span>${b}</span></li>`)
+        .join('');
+      const imgBlock = slide.hasImage && slide.imageData
+        ? `<div class="flex h-full max-h-full w-full items-center justify-center overflow-hidden rounded-xl border border-black/15 bg-black/10 p-1 shadow-sm"><img src="${slide.imageData}" alt="Minh họa slide" class="max-h-full max-w-full rounded-lg object-contain" /></div>`
+        : '';
+
+      if (slide.layout === 'image-left' && slide.hasImage) {
+        return `
+          <div style="${bgInline}" class="${animCls} grid h-full w-full grid-cols-12 gap-3 sm:gap-6 overflow-y-auto p-4 sm:p-7 items-center">
+            <div class="col-span-5 flex h-full max-h-[82%] items-center justify-center overflow-hidden">${imgBlock}</div>
+            <div class="col-span-7 flex flex-col justify-center">
+              ${kickerHtml}
+              <h2 style="font-size:${titlePx}px;line-height:1.2;animation-delay:0.16s" class="stagger-item font-extrabold">${slide.title}</h2>
+              <ul style="font-size:${bodyPx}px;line-height:1.5" class="mt-4 space-y-2.5">${bulletsHtml}</ul>
+            </div>
+          </div>
+        `;
+      }
+
+      if (slide.layout === 'image-right' && slide.hasImage) {
+        return `
+          <div style="${bgInline}" class="${animCls} grid h-full w-full grid-cols-12 gap-3 sm:gap-6 overflow-y-auto p-4 sm:p-7 items-center">
+            <div class="col-span-7 flex flex-col justify-center">
+              ${kickerHtml}
+              <h2 style="font-size:${titlePx}px;line-height:1.2;animation-delay:0.16s" class="stagger-item font-extrabold">${slide.title}</h2>
+              <ul style="font-size:${bodyPx}px;line-height:1.5" class="mt-4 space-y-2.5">${bulletsHtml}</ul>
+            </div>
+            <div class="col-span-5 flex h-full max-h-[82%] items-center justify-center overflow-hidden">${imgBlock}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="${bgInline}" class="${animCls} flex h-full w-full flex-col justify-center overflow-y-auto p-4 sm:p-8">
+          ${kickerHtml}
+          <h2 style="font-size:${titlePx}px;line-height:1.2;animation-delay:0.16s" class="stagger-item font-extrabold">${slide.title}</h2>
+          <div style="background:${theme.accent}" class="mt-2.5 mb-4 h-1 w-14 rounded-full"></div>
+          <ul style="font-size:${bodyPx}px;line-height:1.55" class="space-y-2.5">${bulletsHtml}</ul>
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const theme = themes.find((t) => t.id === state.themeId) || themes[1];
+      document.getElementById('workspace-topic').textContent = state.topic || 'Bài thuyết trình AI';
+      document.getElementById('workspace-slide-count').textContent = state.slides.length;
+
+      const listEl = document.getElementById('slide-list');
+      listEl.innerHTML = state.slides.map((s, idx) => {
+        const active = idx === state.activeSlideIdx;
+        return `
+          <div data-slide-idx="${idx}" class="slide-item cursor-pointer rounded-xl border p-2.5 transition ${active ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold ${active ? 'text-indigo-700' : 'text-slate-500'}">Slide ${idx + 1} • ${s.layout}</span>
+              ${state.slides.length > 1 ? `<button type="button" data-del-idx="${idx}" class="del-slide-btn rounded p-0.5 text-slate-400 hover:text-rose-600" title="Xóa slide">×</button>` : ''}
+            </div>
+            <p class="mt-0.5 truncate text-xs font-semibold text-slate-900">${s.title || 'Chưa có tiêu đề'}</p>
+          </div>
+        `;
+      }).join('');
+
+      const slide = state.slides[state.activeSlideIdx];
+      const previewEl = document.getElementById('slide-preview-wrapper');
+      previewEl.innerHTML = buildSlideHTML(slide, theme, getResponsiveScale(previewEl, 0.95));
+
+      document.getElementById('edit-slide-num').textContent = state.activeSlideIdx + 1;
+      document.getElementById('edit-kicker').value = slide.kicker || '';
+      document.getElementById('edit-title').value = slide.title;
+      document.getElementById('edit-bullets').value = slide.bullets.join('\n');
+      document.getElementById('edit-notes').value = slide.notes || '';
+
+      const words = (slide.title + ' ' + slide.bullets.join(' ')).trim().split(/\s+/).filter(Boolean).length;
+      const wcBadge = document.getElementById('word-count-badge');
+      if (words > 42) {
+        wcBadge.textContent = `${words} chữ (Nên rút gọn chuẩn 6x6)`;
+        wcBadge.className = 'rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800';
+      } else {
+        wcBadge.textContent = `${words} chữ (Chuẩn gọn đẹp)`;
+        wcBadge.className = 'rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700';
+      }
+
+      document.getElementById('theme-swatches').innerHTML = themes.map((t) => `
+        <button type="button" data-theme="${t.id}" title="${t.name}" style="background:${t.bg};border-color:${t.id === state.themeId ? '#4f46e5' : '#cbd5e1'}" class="theme-btn h-8 w-full rounded-lg border-2 flex items-center justify-center gap-0.5">
+          <span style="background:${t.accent}" class="h-3 w-3 rounded-full"></span>
+          <span style="background:${t.secondary}" class="h-3 w-3 rounded-full"></span>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.layout-btn').forEach((btn) => {
+        const active = btn.dataset.layout === slide.layout;
+        btn.className = active
+          ? 'layout-btn rounded-lg border border-indigo-600 bg-indigo-50 px-2 py-2 text-[11px] font-bold text-indigo-700'
+          : 'layout-btn rounded-lg border border-slate-200 px-2 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50';
+      });
+    }
+
+    function exportToPPTX() {
+      if (typeof PptxGenJS === 'undefined') {
+        showToast('Thư viện xuất PowerPoint đang tải, hãy thử lại sau vài giây.');
+        return;
+      }
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_16x9';
+      pptx.title = state.topic || 'AI Slide Presentation';
+      const theme = themes.find((t) => t.id === state.themeId) || themes[1];
+
+      state.slides.forEach((s) => {
+        const slide = pptx.addSlide();
+        const bgStyleKey = getEffectiveBgStyle();
+        const bgUrl = createSlideBackgroundDataUrl(bgStyleKey, theme);
+        slide.background = { data: bgUrl };
+        if (s.notes) slide.addNotes(s.notes);
+
+        const titlePt = Math.max(22, Math.round(state.titleSize * 0.85));
+        const bodyPt = Math.max(16, Math.round(state.bodySize * 0.85));
+        const cleanBullets = s.bullets.filter((b) => b.trim() !== '');
+
+        if (s.layout === 'title-hero') {
+          if (s.kicker) slide.addText(s.kicker, { x: 1.0, y: 1.1, w: 8.0, h: 0.4, fontSize: 12, bold: true, color: theme.pptAccent, fontFace: state.fontFamily, align: 'center' });
+          slide.addText(s.title, { x: 0.8, y: 1.6, w: 8.4, h: 1.5, fontSize: Math.round(titlePt * 1.15), bold: true, color: theme.pptText, fontFace: state.fontFamily, align: 'center' });
+          slide.addText(cleanBullets.join('\n'), { x: 1.4, y: 3.3, w: 7.2, h: 1.6, fontSize: bodyPt, color: theme.pptText, fontFace: state.fontFamily, align: 'center' });
+        } else if (s.layout === 'kpi-cards') {
+          if (s.kicker) slide.addText(s.kicker, { x: 0.6, y: 0.4, w: 8.8, h: 0.35, fontSize: 11, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+          slide.addText(s.title, { x: 0.6, y: 0.8, w: 8.8, h: 0.9, fontSize: titlePt, bold: true, color: theme.pptText, fontFace: state.fontFamily });
+          cleanBullets.slice(0, 3).forEach((b, i) => {
+            const parts = b.split('|');
+            const stat = parts.length > 1 ? parts[0].trim() : '★';
+            const desc = parts.length > 1 ? parts[1].trim() : b;
+            const xPos = 0.6 + i * 3.05;
+            slide.addShape(pptx.ShapeType.roundRect, { x: xPos, y: 2.0, w: 2.8, h: 2.6, fill: { color: theme.pptCard }, line: { color: theme.pptAccent, pt: 1 } });
+            slide.addText(stat, { x: xPos + 0.2, y: 2.25, w: 2.4, h: 0.9, fontSize: 30, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+            slide.addText(desc, { x: xPos + 0.2, y: 3.2, w: 2.4, h: 1.2, fontSize: 15, color: theme.pptText, fontFace: state.fontFamily, valign: 'top' });
+          });
+        } else if (s.layout === 'two-col') {
+          if (s.kicker) slide.addText(s.kicker, { x: 0.6, y: 0.4, w: 8.8, h: 0.35, fontSize: 11, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+          slide.addText(s.title, { x: 0.6, y: 0.8, w: 8.8, h: 0.9, fontSize: titlePt, bold: true, color: theme.pptText, fontFace: state.fontFamily });
+          const mid = Math.ceil(cleanBullets.length / 2);
+          [cleanBullets.slice(0, mid), cleanBullets.slice(mid)].forEach((col, i) => {
+            const xPos = 0.6 + i * 4.55;
+            slide.addShape(pptx.ShapeType.roundRect, { x: xPos, y: 1.9, w: 4.25, h: 3.1, fill: { color: theme.pptCard }, line: { color: theme.pptAccent, pt: 1 } });
+            slide.addText(col.map((t) => ({ text: t, options: { bullet: true, breakLine: true } })), { x: xPos + 0.25, y: 2.15, w: 3.75, h: 2.6, fontSize: bodyPt - 2, color: theme.pptText, fontFace: state.fontFamily, valign: 'top' });
+          });
+        } else if (s.layout === 'steps-row') {
+          if (s.kicker) slide.addText(s.kicker, { x: 0.6, y: 0.4, w: 8.8, h: 0.35, fontSize: 11, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+          slide.addText(s.title, { x: 0.6, y: 0.8, w: 8.8, h: 0.9, fontSize: titlePt, bold: true, color: theme.pptText, fontFace: state.fontFamily });
+          cleanBullets.slice(0, 3).forEach((b, i) => {
+            const xPos = 0.6 + i * 3.05;
+            slide.addShape(pptx.ShapeType.roundRect, { x: xPos, y: 2.0, w: 2.8, h: 2.6, fill: { color: theme.pptCard }, line: { color: theme.pptAccent, pt: 1 } });
+            slide.addText(`0${i + 1}`, { x: xPos + 0.2, y: 2.2, w: 0.8, h: 0.5, fontSize: 20, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+            slide.addText(b, { x: xPos + 0.2, y: 2.85, w: 2.4, h: 1.5, fontSize: 16, bold: true, color: theme.pptText, fontFace: state.fontFamily, valign: 'top' });
+          });
+        } else if ((s.layout === 'image-right' || s.layout === 'image-left') && s.hasImage && s.imageData) {
+          const textX = s.layout === 'image-right' ? 0.6 : 4.8;
+          const imgX = s.layout === 'image-right' ? 5.7 : 0.6;
+          if (s.kicker) slide.addText(s.kicker, { x: textX, y: 0.45, w: 4.8, h: 0.35, fontSize: 11, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+          slide.addText(s.title, { x: textX, y: 0.85, w: 4.8, h: 1.0, fontSize: titlePt, bold: true, color: theme.pptText, fontFace: state.fontFamily });
+          slide.addText(cleanBullets.map((b) => ({ text: b, options: { bullet: true, breakLine: true } })), { x: textX, y: 1.95, w: 4.8, h: 3.1, fontSize: bodyPt, color: theme.pptText, fontFace: state.fontFamily, valign: 'top' });
+          slide.addImage({ data: s.imageData, x: imgX, y: 1.0, w: 3.7, h: 3.5 });
+        } else {
+          if (s.kicker) slide.addText(s.kicker, { x: 0.7, y: 0.45, w: 8.6, h: 0.35, fontSize: 11, bold: true, color: theme.pptAccent, fontFace: state.fontFamily });
+          slide.addText(s.title, { x: 0.7, y: 0.85, w: 8.6, h: 1.0, fontSize: titlePt, bold: true, color: theme.pptText, fontFace: state.fontFamily });
+          slide.addText(cleanBullets.map((b) => ({ text: b, options: { bullet: true, breakLine: true } })), { x: 0.7, y: 1.95, w: 8.6, h: 3.2, fontSize: bodyPt, color: theme.pptText, fontFace: state.fontFamily, valign: 'top' });
+        }
+      });
+
+      const safeName = (state.topic || 'bai-thuyet-trinh').toLowerCase().replace(/[^a-z0-9]+/gi, '-').slice(0, 30);
+      pptx.writeFile({ fileName: `${safeName}.pptx` });
+      showToast('Đang tải file PowerPoint (.pptx) về máy!');
+    }
+
+    function loginWithEmail(emailRaw) {
+      const email = normalizeEmail(emailRaw);
+      if (!email || !email.includes('@')) {
+        showToast('Vui lòng nhập email Google hợp lệ.');
+        return;
+      }
+      state.loggedInEmail = email;
+      state.isAdmin = email === ADMIN_EMAIL;
+      try {
+        localStorage.setItem('khang_user_email_v1', email);
+      } catch (e) {}
+      renderAuthUI();
+      if (state.isAdmin) {
+        showToast('Chào Admin Lâm Duy Khang!');
+      } else {
+        const c = getUserFreeCredits();
+        showToast(c > 0 ? `Đăng nhập thành công! Bạn có ${c} lượt miễn phí.` : `Đã đăng nhập bằng ${email}`);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedBank = localStorage.getItem('khang_bank_v1');
+        if (savedBank) state.bank = JSON.parse(savedBank);
+        const savedVips = localStorage.getItem('khang_vip_users_v1');
+        if (savedVips) state.vipUsers = JSON.parse(savedVips);
+        const savedUser = localStorage.getItem('khang_user_email_v1');
+        if (savedUser) {
+          state.loggedInEmail = normalizeEmail(savedUser);
+          state.isAdmin = state.loggedInEmail === ADMIN_EMAIL;
+        }
+      } catch (e) {}
+
+      renderAuthUI();
+      updatePlanUI();
+
+      // Login Gate
+      document.getElementById('gate-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loginWithEmail(document.getElementById('gate-email-input').value);
+      });
+      document.getElementById('quick-admin-login-btn').addEventListener('click', () => {
+        loginWithEmail(ADMIN_EMAIL);
+      });
+
+      // Header Auth Switcher
+      const authModal = document.getElementById('auth-modal');
+      document.getElementById('auth-btn').addEventListener('click', () => {
+        if (state.isAdmin) {
+          state.isAdmin = false;
+          state.loggedInEmail = '';
+          try { localStorage.removeItem('khang_user_email_v1'); } catch (e) {}
+          renderAuthUI();
+          showToast('Đã đăng xuất.');
+          return;
+        }
+        document.getElementById('auth-email-input').value = state.loggedInEmail || '';
+        authModal.classList.remove('hidden');
+        authModal.classList.add('flex');
+      });
+
+      function closeAuthModal() {
+        authModal.classList.add('hidden');
+        authModal.classList.remove('flex');
+      }
+      document.getElementById('close-auth-modal').addEventListener('click', closeAuthModal);
+      document.getElementById('cancel-auth-modal').addEventListener('click', closeAuthModal);
+
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loginWithEmail(document.getElementById('auth-email-input').value);
+        closeAuthModal();
+      });
+
+      // Admin VIP Panel
+      const adminPanelModal = document.getElementById('admin-panel-modal');
+      document.getElementById('open-admin-panel-btn').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        renderVipList();
+        adminPanelModal.classList.remove('hidden');
+        adminPanelModal.classList.add('flex');
+      });
+      document.getElementById('close-admin-panel').addEventListener('click', () => {
+        adminPanelModal.classList.add('hidden');
+        adminPanelModal.classList.remove('flex');
+      });
+
+      document.getElementById('vip-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = normalizeEmail(document.getElementById('vip-email-input').value);
+        const credits = Math.max(1, parseInt(document.getElementById('vip-credits-input').value, 10) || 5);
+        if (!email) return;
+        state.vipUsers[email] = (state.vipUsers[email] || 0) + credits;
+        state.selectedVipEmail = email;
+        saveVipUsers();
+        renderVipList();
+        document.getElementById('vip-email-input').value = '';
+        showToast(`Đã mở khóa ${email} với ${state.vipUsers[email]} lượt miễn phí!`);
+      });
+
+      document.getElementById('vip-list').addEventListener('click', (e) => {
+        const remBtn = e.target.closest('.vip-remove-btn');
+        if (remBtn) {
+          e.stopPropagation();
+          const email = remBtn.dataset.removeVip;
+          delete state.vipUsers[email];
+          if (state.selectedVipEmail === email) state.selectedVipEmail = '';
+          saveVipUsers();
+          renderVipList();
+          showToast(`Đã xóa ${email}`);
+          return;
+        }
+        const row = e.target.closest('.vip-row');
+        if (row) {
+          state.selectedVipEmail = row.dataset.vipEmail;
+          renderVipList();
+        }
+      });
+
+      document.querySelectorAll('.vip-quick-add').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.selectedVipEmail) return;
+          const add = Number(btn.dataset.add);
+          state.vipUsers[state.selectedVipEmail] = (state.vipUsers[state.selectedVipEmail] || 0) + add;
+          saveVipUsers();
+          renderVipList();
+          showToast(`Đã cộng +${add} lượt cho ${state.selectedVipEmail}`);
+        });
+      });
+
+      document.getElementById('vip-custom-add-btn').addEventListener('click', () => {
+        if (!state.selectedVipEmail) return;
+        const val = parseInt(document.getElementById('vip-custom-add-input').value, 10);
+        if (!val || val < 1) return;
+        state.vipUsers[state.selectedVipEmail] = (state.vipUsers[state.selectedVipEmail] || 0) + val;
+        saveVipUsers();
+        renderVipList();
+        document.getElementById('vip-custom-add-input').value = '';
+        showToast(`Đã cộng +${val} lượt cho ${state.selectedVipEmail}`);
+      });
+
+      try {
+        if (localStorage.getItem('khang_zalo_unlocked_v1') === '1') state.unlockedZalo = true;
+      } catch (e) {}
+      renderZaloVisibility();
+
+      // Plan cards
+      document.getElementById('plan-starter-btn').addEventListener('click', () => {
+        state.plan = 'starter';
+        document.getElementById('slide-count-input').value = 4;
+        updatePlanUI();
+      });
+      document.getElementById('unlock-zalo-5k-btn').addEventListener('click', () => {
+        state.unlockOnlyMode = true;
+        renderQRCode();
+        setStep(2);
+      });
+      document.getElementById('copy-zalo-btn').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('0941379490').then(() => showToast('Đã sao chép SĐT Zalo: 0941379490')).catch(() => showToast('SĐT Zalo: 0941379490'));
+        } else {
+          showToast('SĐT Zalo: 0941379490');
+        }
+      });
+      document.getElementById('plan-basic-btn').addEventListener('click', () => {
+        state.plan = 'basic';
+        document.getElementById('slide-count-input').value = 8;
+        updatePlanUI();
+      });
+      document.getElementById('plan-pro-btn').addEventListener('click', () => {
+        state.plan = 'pro';
+        document.getElementById('slide-count-input').value = 25;
+        updatePlanUI();
+      });
+
+      function captureStep1Inputs() {
+        state.topic = document.getElementById('topic-input').value.trim() || 'Chiến lược tăng trưởng số';
+        state.audience = document.getElementById('audience-input').value.trim();
+        const max = state.plan === 'pro' ? 25 : 8;
+        state.slideCount = Math.min(max, Math.max(4, parseInt(document.getElementById('slide-count-input').value, 10) || max));
+        state.style = document.getElementById('style-select').value;
+        state.fontFamily = document.getElementById('font-init-select').value;
+        state.autoImages = document.getElementById('auto-image-checkbox').checked;
+        document.getElementById('font-select').value = state.fontFamily;
+      }
+
+      document.getElementById('request-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.unlockOnlyMode = false;
+        captureStep1Inputs();
+        renderQRCode();
+        setStep(2);
+      });
+
+      document.getElementById('use-free-credit-btn').addEventListener('click', () => {
+        const credits = getUserFreeCredits();
+        if (credits <= 0) {
+          showToast('Bạn đã hết lượt miễn phí.');
+          return;
+        }
+        captureStep1Inputs();
+        state.vipUsers[state.loggedInEmail] = credits - 1;
+        saveVipUsers();
+        renderAuthUI();
+        generateAISlides();
+        setStep(3);
+        renderWorkspace();
+        showToast(`Đã dùng 1 lượt miễn phí! Còn lại ${state.vipUsers[state.loggedInEmail]} lượt.`);
+      });
+
+      document.getElementById('admin-direct-btn').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        captureStep1Inputs();
+        generateAISlides();
+        setStep(3);
+        renderWorkspace();
+        showToast('Đã tạo Slide ngay bằng quyền Admin!');
+      });
+
+      // Step 2 Controls
+      document.getElementById('back-to-step1-btn').addEventListener('click', () => setStep(1));
+      document.getElementById('upgrade-in-pay-btn').addEventListener('click', () => {
+        state.plan = 'pro';
+        state.slideCount = 25;
+        updatePlanUI();
+        renderQRCode();
+        showToast('Đã nâng cấp lên gói 25.000đ / 25 slide!');
+      });
+
+      document.getElementById('confirm-paid-btn').addEventListener('click', () => {
+        state.unlockedZalo = true;
+        try { localStorage.setItem('khang_zalo_unlocked_v1', '1'); } catch (e) {}
+        renderZaloVisibility();
+        if (state.unlockOnlyMode) {
+          state.unlockOnlyMode = false;
+          setStep(1);
+          showToast('Đã mở khóa SĐT Quản trị viên: 0941379490!');
+          return;
+        }
+        generateAISlides();
+        setStep(3);
+        renderWorkspace();
+        showToast('Đã mở khóa SĐT Zalo & tạo xong bộ slide!');
+      });
+
+      // Step 3 Workspace Controls
+      document.getElementById('reset-flow-btn').addEventListener('click', () => setStep(1));
+      document.getElementById('regenerate-ai-btn').addEventListener('click', () => {
+        generateAISlides();
+        renderWorkspace();
+        showToast('Đã làm mới toàn bộ dàn ý!');
+      });
+
+      document.getElementById('add-slide-btn').addEventListener('click', () => {
+        const limit = state.plan === 'pro' ? 25 : (state.plan === 'starter' ? 4 : 8);
+        if (state.slides.length >= limit && !state.isAdmin) {
+          showToast(`Gói hiện tại tối đa ${limit} slide. Hãy nâng cấp nếu cần thêm!`);
+          return;
+        }
+        const theme = themes.find((t) => t.id === state.themeId) || themes[1];
+        state.slides.push({
+          id: 's_' + Date.now(),
+          kicker: `SLIDE ${state.slides.length + 1}`,
+          title: 'Thông điệp chính của slide mới',
+          bullets: ['Luận điểm ngắn gọn thứ nhất', 'Luận điểm ngắn gọn thứ hai', 'Ví dụ hoặc con số chứng minh'],
+          notes: 'Ghi chú thuyết trình cho slide này.',
+          layout: 'image-right',
+          hasImage: state.autoImages,
+          imageData: createIllustrationDataUrl(state.topic, state.slides.length, theme)
+        });
+        state.activeSlideIdx = state.slides.length - 1;
+        renderWorkspace();
+      });
+
+      document.getElementById('slide-list').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.del-slide-btn');
+        if (delBtn) {
+          e.stopPropagation();
+          const idx = Number(delBtn.dataset.delIdx);
+          state.slides.splice(idx, 1);
+          state.activeSlideIdx = Math.max(0, Math.min(state.activeSlideIdx, state.slides.length - 1));
+          renderWorkspace();
+          return;
+        }
+        const item = e.target.closest('.slide-item');
+        if (item) {
+          state.activeSlideIdx = Number(item.dataset.slideIdx);
+          renderWorkspace();
+        }
+      });
+
+      document.getElementById('edit-kicker').addEventListener('input', (e) => {
+        state.slides[state.activeSlideIdx].kicker = e.target.value;
+        renderWorkspace();
+      });
+
+      document.getElementById('edit-title').addEventListener('input', (e) => {
+        state.slides[state.activeSlideIdx].title = e.target.value;
+        renderWorkspace();
+      });
+
+      document.getElementById('edit-bullets').addEventListener('input', (e) => {
+        state.slides[state.activeSlideIdx].bullets = e.target.value.split('\n');
+        renderWorkspace();
+      });
+
+      document.getElementById('edit-notes').addEventListener('input', (e) => {
+        state.slides[state.activeSlideIdx].notes = e.target.value;
+      });
+
+      document.getElementById('bg-style-select').addEventListener('change', (e) => {
+        state.bgStyle = e.target.value;
+        renderWorkspace();
+      });
+
+      document.getElementById('transition-select').addEventListener('change', (e) => {
+        state.transitionType = e.target.value;
+        renderWorkspace();
+      });
+
+      document.getElementById('replay-anim-btn').addEventListener('click', () => {
+        renderWorkspace();
+      });
+
+      document.getElementById('font-select').addEventListener('change', (e) => {
+        state.fontFamily = e.target.value;
+        renderWorkspace();
+      });
+
+      document.getElementById('title-size-range').addEventListener('input', (e) => {
+        state.titleSize = Number(e.target.value);
+        document.getElementById('title-size-val').textContent = state.titleSize + 'px';
+        renderWorkspace();
+      });
+
+      document.getElementById('body-size-range').addEventListener('input', (e) => {
+        state.bodySize = Number(e.target.value);
+        document.getElementById('body-size-val').textContent = state.bodySize + 'px';
+        renderWorkspace();
+      });
+
+      document.getElementById('theme-swatches').addEventListener('click', (e) => {
+        const btn = e.target.closest('.theme-btn');
+        if (!btn) return;
+        state.themeId = btn.dataset.theme;
+        renderWorkspace();
+      });
+
+      document.getElementById('layout-buttons').addEventListener('click', (e) => {
+        const btn = e.target.closest('.layout-btn');
+        if (!btn) return;
+        const slide = state.slides[state.activeSlideIdx];
+        slide.layout = btn.dataset.layout;
+        if ((slide.layout === 'image-right' || slide.layout === 'image-left') && !slide.hasImage) {
+          slide.hasImage = true;
+        }
+        renderWorkspace();
+      });
+
+      document.getElementById('search-web-img-btn').addEventListener('click', async () => {
+        const q = document.getElementById('web-img-query').value.trim() || state.topic;
+        const grid = document.getElementById('web-img-results');
+        grid.classList.remove('hidden');
+        grid.innerHTML = '<p class="col-span-3 py-3 text-center text-[11px] text-slate-500">Đang tìm ảnh thực tế trên mạng...</p>';
+        const urls = await fetchWebImages(q);
+        if (!urls.length) {
+          grid.innerHTML = '<p class="col-span-3 py-3 text-center text-[11px] text-rose-600">Không tìm thấy ảnh phù hợp, thử từ khóa ngắn hơn.</p>';
+          return;
+        }
+        grid.innerHTML = urls.map((u) => `
+          <button type="button" data-web-img="${u}" class="pick-web-img h-16 w-full overflow-hidden rounded border border-slate-200 hover:ring-2 hover:ring-indigo-500">
+            <img src="${u}" alt="Kết quả" class="h-full w-full object-cover" />
+          </button>
+        `).join('');
+      });
+
+      document.getElementById('web-img-results').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pick-web-img');
+        if (!btn) return;
+        const url = btn.dataset.webImg;
+        const slide = state.slides[state.activeSlideIdx];
+        slide.imageData = url;
+        slide.hasImage = true;
+        if (slide.layout !== 'image-right' && slide.layout !== 'image-left' && !slide.useAsBg) {
+          slide.layout = 'image-right';
+        }
+        renderWorkspace();
+        showToast('Đã áp dụng ảnh từ mạng vào slide!');
+      });
+
+      document.getElementById('use-img-bg-btn').addEventListener('click', () => {
+        const slide = state.slides[state.activeSlideIdx];
+        slide.useAsBg = !slide.useAsBg;
+        renderWorkspace();
+        showToast(slide.useAsBg ? 'Đã đặt ảnh làm nền chữ (có lớp phủ chống chói)!' : 'Đã chuyển về nền trang trí mặc định.');
+      });
+
+      document.getElementById('toggle-decor-icons-btn').addEventListener('click', (e) => {
+        state.showDecorIcons = !state.showDecorIcons;
+        e.currentTarget.textContent = state.showDecorIcons ? 'Icon trang trí: Bật' : 'Icon trang trí: Tắt';
+        renderWorkspace();
+      });
+
+      document.getElementById('toggle-slide-img-btn').addEventListener('click', () => {
+        const slide = state.slides[state.activeSlideIdx];
+        slide.hasImage = !slide.hasImage;
+        if (slide.hasImage && slide.layout !== 'image-right' && slide.layout !== 'image-left') {
+          slide.layout = 'image-right';
+        }
+        renderWorkspace();
+      });
+
+      document.getElementById('upload-slide-img').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const slide = state.slides[state.activeSlideIdx];
+          slide.imageData = ev.target.result;
+          slide.hasImage = true;
+          if (slide.layout !== 'image-right' && slide.layout !== 'image-left') {
+            slide.layout = 'image-right';
+          }
+          renderWorkspace();
+          showToast('Đã ghép ảnh của bạn vào slide!');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('save-json-btn').addEventListener('click', () => {
+        try {
+          localStorage.setItem('khang_saved_deck_v2', JSON.stringify({
+            topic: state.topic,
+            slides: state.slides,
+            fontFamily: state.fontFamily,
+            themeId: state.themeId
+          }));
+          showToast('Đã lưu bài thuyết trình!');
+        } catch (err) {
+          showToast('Không thể lưu bộ nhớ trình duyệt.');
+        }
+      });
+
+      document.getElementById('export-pptx-btn').addEventListener('click', exportToPPTX);
+
+      // Bank QR Modal (Admin only)
+      const bankModal = document.getElementById('bank-modal');
+      document.getElementById('open-bank-btn').addEventListener('click', () => {
+        if (!state.isAdmin) {
+          showToast('Chỉ tài khoản Admin mới có quyền sửa mã QR.');
+          return;
+        }
+        document.getElementById('bank-code-input').value = state.bank.code;
+        document.getElementById('bank-acc-input').value = state.bank.account;
+        document.getElementById('bank-owner-input').value = state.bank.owner;
+        bankModal.classList.remove('hidden');
+        bankModal.classList.add('flex');
+      });
+      function closeBankModal() {
+        bankModal.classList.add('hidden');
+        bankModal.classList.remove('flex');
+      }
+      document.getElementById('close-bank-modal').addEventListener('click', closeBankModal);
+      document.getElementById('cancel-bank-modal').addEventListener('click', closeBankModal);
+      document.getElementById('bank-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+        state.bank = {
+          code: document.getElementById('bank-code-input').value,
+          account: document.getElementById('bank-acc-input').value.trim(),
+          owner: document.getElementById('bank-owner-input').value.trim()
+        };
+        try {
+          localStorage.setItem('khang_bank_v1', JSON.stringify(state.bank));
+        } catch (err) {}
+        closeBankModal();
+        if (state.step === 2) renderQRCode();
+        showToast('Đã lưu thông tin mã QR ngân hàng!');
+      });
+
+      // Presenter Mode
+      const presModal = document.getElementById('presenter-modal');
+      let presIdx = 0;
+      function renderPresenter() {
+        const theme = themes.find((t) => t.id === state.themeId) || themes[1];
+        document.getElementById('presenter-counter').textContent = `Slide ${presIdx + 1} / ${state.slides.length}`;
+        const stageEl = document.getElementById('presenter-stage');
+        stageEl.innerHTML = buildSlideHTML(state.slides[presIdx], theme, getResponsiveScale(stageEl, 1.15));
+      }
+      document.getElementById('present-mode-btn').addEventListener('click', () => {
+        presIdx = state.activeSlideIdx;
+        presModal.classList.remove('hidden');
+        presModal.classList.add('flex');
+        renderPresenter();
+      });
+      document.getElementById('pres-prev').addEventListener('click', () => {
+        presIdx = Math.max(0, presIdx - 1);
+        renderPresenter();
+      });
+      document.getElementById('pres-next').addEventListener('click', () => {
+        presIdx = Math.min(state.slides.length - 1, presIdx + 1);
+        renderPresenter();
+      });
+      document.getElementById('pres-close').addEventListener('click', () => {
+        presModal.classList.add('hidden');
+        presModal.classList.remove('flex');
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.step === 3 && state.slides.length) {
+          renderWorkspace();
+          if (!presModal.classList.contains('hidden')) renderPresenter();
+        }
+      });
+
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+```
